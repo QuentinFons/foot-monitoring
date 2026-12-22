@@ -25,9 +25,10 @@ h1{font-size:clamp(24px,6vw,36px)}
 #nom{text-align:left;padding:0;color:#fff;font:inherit;font-weight:800;line-height:1.1}
 .share{background:#ffd43b;color:#14211a;font-weight:700;padding:0 18px;flex:none}
 .bilan{display:grid;grid-template-columns:repeat(5,1fr);margin:18px 0 0;gap:6px}
-.bilan div{display:flex;flex-direction:column-reverse}
-.bilan dt{font-size:13px;color:#d4e8db}
-.bilan dd{margin:0;font-size:clamp(24px,7vw,36px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.bilan button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:4px 0;color:#fff;border-radius:8px}
+.bilan button:hover span,.buteur:hover .nomB{text-decoration:underline}
+.bilan span{font-size:13px;color:#d4e8db}
+.bilan strong{font-size:clamp(24px,7vw,36px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 .info{background:#ffd43b;color:#14211a;padding:10px 0;font-size:15px}
 nav{display:grid;grid-template-columns:repeat(4,auto);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
 nav button{padding:0 4px;font-size:15px;border-radius:0;font-weight:700;color:var(--soft);border-bottom:3px solid transparent;min-height:50px}
@@ -44,8 +45,9 @@ body:not(.vue-matchs) #sMatchs,body:not(.vue-compets) #sCompets,body:not(.vue-ca
 .score{grid-column:2;grid-row:1/5;font-size:28px;font-weight:800;text-align:right;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .score small{display:block;font-size:13px;font-weight:700}
 .V{color:var(--win)}.D{color:var(--lose)}.score .V{color:var(--win)}.score .N{color:var(--draw)}.score .D{color:var(--lose)}
-.joueur{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 8px 6px 16px}
-.joueur span:nth-child(2){overflow-wrap:anywhere}
+.joueur{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-right:8px}
+.buteur{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px 6px 16px;text-align:left}
+.buteur span{overflow-wrap:anywhere}
 .joueur strong{font-size:20px;font-variant-numeric:tabular-nums}
 .rang{color:var(--soft)}
 .petit{color:var(--soft);font-size:14px;padding:0 10px}
@@ -142,9 +144,9 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
 <header><div class="wrap">
   <div class="top"><h1><button id="nom" title="Changer le nom de l'équipe">Mon équipe</button></h1><button class="share" id="partager">Partager</button></div>
   <button class="saison" id="saison"></button>
-  <dl class="bilan">
-    <div><dt>Victoires</dt><dd id="bV">0</dd></div><div><dt>Nuls</dt><dd id="bN">0</dd></div><div><dt>Défaites</dt><dd id="bD">0</dd></div><div><dt>Marqués</dt><dd id="bP">0</dd></div><div><dt>Encaissés</dt><dd id="bC">0</dd></div>
-  </dl>
+  <div class="bilan">
+    <button data-stat="V" aria-haspopup="dialog"><strong id="bV">0</strong><span>Victoires</span></button><button data-stat="N" aria-haspopup="dialog"><strong id="bN">0</strong><span>Nuls</span></button><button data-stat="D" aria-haspopup="dialog"><strong id="bD">0</strong><span>Défaites</span></button><button data-stat="P" aria-haspopup="dialog"><strong id="bP">0</strong><span>Marqués</span></button><button data-stat="C" aria-haspopup="dialog"><strong id="bC">0</strong><span>Encaissés</span></button>
+  </div>
 </div></header>
 <div class="info" id="info" role="status" hidden><div class="wrap" id="infoTexte"></div></div>
 <div class="info" id="bandeau" hidden><div class="wrap"><span id="bandeauTexte"></span> <button id="bandeauOk" style="font-weight:700;text-decoration:underline;padding:0 6px"></button></div></div>
@@ -281,6 +283,12 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
     <button class="go" id="noOk">Créer la saison</button>
   </div>
 </form></dialog>
+
+<dialog id="dListe" aria-labelledby="liTitre">
+  <div class="dh"><h2 id="liTitre"></h2><button class="go" data-fermer>Fermer</button></div>
+  <p class="note" id="liResume" style="margin-bottom:10px;font-size:16px"></p>
+  <ul class="list" id="liListe"></ul>
+</dialog>
 
 <dialog id="dAgenda" aria-labelledby="agTitre">
   <div class="dh"><h2 id="agTitre">Ajouter à mon agenda</h2><button data-fermer>Fermer</button></div>
@@ -453,6 +461,34 @@ const lisible = o => [o?.terrain, /https?:\/\//.test(o?.adresse || '') ? '' : o?
 const compter = l => l.reduce((o, [, j]) => (o[j] = (o[j] || 0) + 1, o), {});
 let ouvert = null;
 
+// « detail » remplace la ligne des buteurs (panneau d'un joueur).
+function carteMatch(m, detail) {
+  const btn = el('button', { className: 'match', onclick: () => ouvrir(m.i) },
+    el('b', { textContent: m.adv }),
+    el('small', { textContent: quand(m) + (m.terrain ? ', ' + m.terrain : '') }),
+    el('span', { className: 'score' }, m.avenir ? el('small', { textContent: attenteTexte(m) }) : `${m.pour} – ${m.contre}`));
+  if (!m.avenir) btn.lastChild.append(el('small', { className: m.res, textContent: { V: 'Victoire', N: 'Nul', D: 'Défaite' }[m.res] }));
+  if (m.c) btn.append(el('small', { textContent: nomComp(m) }));
+  const texte = detail || Object.entries(compter(m.liste)).map(([j, n]) => nomDe(j) + (n > 1 ? ' ×' + n : '')).join(', ');
+  if (texte) btn.append(el('small', { textContent: texte, style: detail ? 'color:var(--ink);font-weight:700' : '' }));
+  return btn;
+}
+/* ---------- Panneau : matchs d'un buteur ou d'un chiffre du bilan ---------- */
+let panneau = null;
+const STATS = { V: ['Victoires', m => m.res === 'V', 'Aucune victoire pour le moment.'], N: ['Nuls', m => m.res === 'N', 'Aucun match nul pour le moment.'], D: ['Défaites', m => m.res === 'D', 'Aucune défaite pour le moment.'],
+  P: ['Buts marqués', m => m.pour > 0, 'Aucun but marqué pour le moment.'], C: ['Buts encaissés', m => m.contre > 0, 'Aucun but encaissé pour le moment.'] };
+function ouvrirListe(p) { panneau = p; dessiner(); montrer($('dListe')); $('dListe').scrollTop = 0; }
+function dessinerListe(ms) {
+  if (!panneau) return;
+  const { stat, j } = panneau, butsDe = m => m.liste.filter(([, x]) => x === j).length;
+  const l = stat ? ms.filter(m => !m.avenir && STATS[stat][1](m)) : ms.filter(butsDe);
+  const somme = f => l.reduce((t, m) => t + f(m), 0), nb = pluriel(l.length, 'match');
+  $('liTitre').textContent = stat ? STATS[stat][0] : nomDe(j);
+  $('liResume').textContent = !l.length ? '' : stat === 'P' ? pluriel(somme(m => m.pour), 'but') + ' en ' + nb : stat === 'C' ? pluriel(somme(m => m.contre), 'but') + ' en ' + nb : stat ? nb : pluriel(somme(butsDe), 'but') + ' en ' + nb;
+  $('liResume').hidden = !l.length;
+  $('liListe').replaceChildren(...(l.length ? l.map(m => el('li', {}, carteMatch(m, stat ? '' : pluriel(butsDe(m), 'but')))) : [el('li', {}, el('p', { className: 'vide', textContent: stat ? STATS[stat][2] : 'Pas encore de but cette saison.' }))]));
+}
+
 function dessiner() {
   const ms = matchs().sort((a, b) => ordre(b).localeCompare(ordre(a)) || b.i.localeCompare(a.i));
   const b = { V: 0, N: 0, D: 0, P: 0, C: 0 }, total = {}, parType = {}, arch = archivee(saisonVue());
@@ -465,14 +501,7 @@ function dessiner() {
     const c = compter(m.liste);
     const type = m.c?.type || 'amical';
     for (const j in c) { total[j] = (total[j] || 0) + c[j]; (parType[j] ??= {})[type] = (parType[j][type] || 0) + c[j]; }
-    const btn = el('button', { className: 'match', onclick: () => ouvrir(m.i) },
-      el('b', { textContent: m.adv }),
-      el('small', { textContent: quand(m) + (m.terrain ? ', ' + m.terrain : '') }),
-      el('span', { className: 'score' }, avenir ? el('small', { textContent: attenteTexte(m) }) : `${pour} – ${m.contre}`));
-    if (!avenir) btn.lastChild.append(el('small', { className: r, textContent: { V: 'Victoire', N: 'Nul', D: 'Défaite' }[r] }));
-    if (m.c) btn.append(el('small', { textContent: nomComp(m) }));
-    if (pour) btn.append(el('small', { textContent: Object.entries(c).map(([j, n]) => nomDe(j) + (n > 1 ? ' ×' + n : '')).join(', ') }));
-    return { avenir, li: el('li', {}, btn) };
+    return { avenir, li: el('li', {}, carteMatch(m)) };
   });
   // « ms » est du plus récent au plus ancien ; les matchs à venir s'affichent du plus proche au plus lointain.
   const avenir = lignes.filter(l => l.avenir).reverse(), joues = lignes.filter(l => !l.avenir), croissant = lire('foot-tri', 'desc') === 'asc';
@@ -490,13 +519,14 @@ function dessiner() {
   $('buteurs').replaceChildren(...js.map(([j, nom]) => {
     const n = total[j] || 0;
     return el('li', { className: 'joueur' },
+      el('button', { className: 'buteur', ariaHasPopup: 'dialog', onclick: () => ouvrirListe({ j }) },
       el('span', { className: 'rang', textContent: n ? 1 + js.filter(x => (total[x[0]] || 0) > n).length : '' }),
-      el('span', {}, nom, n ? el('small', { textContent: [['championnat', 'Championnat'], ['coupe', 'Coupe'], ['amical', 'Amical']].filter(([t]) => parType[j][t]).map(([t, x]) => x + ' ' + parType[j][t]).join(', ') }) : ''),
-      el('strong', { textContent: n, title: 'Buts' }),
+      el('span', {}, el('span', { className: 'nomB', textContent: nom }), n ? el('small', { textContent: [['championnat', 'Championnat'], ['coupe', 'Coupe'], ['amical', 'Amical']].filter(([t]) => parType[j][t]).map(([t, x]) => x + ' ' + parType[j][t]).join(', ') }) : ''),
+      el('strong', { textContent: n, title: 'Buts' })),
       el('button', { className: 'petit', textContent: 'Modifier', ariaLabel: 'Modifier ' + nom, onclick: () => modifierJoueur(j, nom, n) }));
   }));
   if (!js.length) $('buteurs').append(el('li', {}, el('p', { className: 'vide', textContent: "Ajoute les joueurs de l'équipe ci-dessous." })));
-  dessinerCalendrier(ms); dessinerComps(ms); dessinerMatch(ms); statut();
+  dessinerCalendrier(ms); dessinerComps(ms); dessinerListe(ms); dessinerMatch(ms); statut();
 }
 
 function dessinerMatch(ms) {
@@ -914,7 +944,7 @@ function montrer(d) { if (d.open) return; d.showModal(); pile.push(d); history.p
 addEventListener('popstate', () => { while (pile.length > (history.state?.fen || 0)) pile.pop().close(); });
 document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('close', () => {
-    if (d.id === 'dMatch') ouvert = null; if (d.id === 'dJour') jourOuvert = null; if (d.id === 'dComp') compOuverte = null;
+    if (d.id === 'dMatch') ouvert = null; if (d.id === 'dJour') jourOuvert = null; if (d.id === 'dComp') compOuverte = null; if (d.id === 'dListe') panneau = null;
     if (pile.includes(d)) { pile.splice(pile.indexOf(d), 1); if ((history.state?.fen || 0) > pile.length) history.back(); }
   });
   d.addEventListener('click', e => { if (e.target === d && d.id === 'dMatch') { const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) d.close(); } });
@@ -945,6 +975,7 @@ function modifierJoueur(j, nom, n) {
 $('nouveau').onclick = () => nouveauMatch(jour());
 $('jAjout').onclick = () => { nouveauMatch(jourOuvert); $('dJour').close(); };
 $('mPrec').onclick = () => changerMois(-1); $('mSuiv').onclick = () => changerMois(1);
+document.querySelector('.bilan').onclick = e => { const s = e.target.closest('[data-stat]')?.dataset.stat; if (s && code) ouvrirListe({ stat: s }); };
 $('tri').onclick = () => { ecrire('foot-tri', lire('foot-tri', 'desc') === 'asc' ? 'desc' : 'asc'); dessiner(); };
 $('nComp').onchange = () => majFormulaire(); $('nAdv').onchange = proposerTerrain;
 $('ajChamp').onclick = () => { if (!$('nouveau').hidden) editerComp(null, 'championnat'); };
