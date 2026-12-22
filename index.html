@@ -64,6 +64,11 @@ dialog::backdrop{background:#000a}
 .lieu button{border:1px solid var(--line)}
 .lieu [aria-pressed=true]{background:var(--go);color:var(--on-go);font-weight:700;border-color:transparent}
 .tableau{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;background:var(--pitch);color:#fff;border-radius:14px;padding:14px 10px;margin-bottom:16px}
+.cotes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 8px}
+.cotes div{border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;background:var(--bg)}
+.cotes .favori{border-color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}
+.cotes span,.cotes small{display:block;font-size:14px;color:var(--soft)}
+.cotes b{display:block;font-size:26px;line-height:1.25;font-variant-numeric:tabular-nums}
 .tableau p{margin:0;font-size:14px;overflow-wrap:anywhere}
 .tableau output{font-size:60px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 .pas{display:flex;justify-content:center;gap:8px;min-height:44px}
@@ -233,6 +238,7 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
     <div><p id="mEux"></p><output id="mContre">0</output><div class="pas" id="pasContre"><button id="moins" aria-label="Retirer un but à l'adversaire">−</button><button id="plus" aria-label="Ajouter un but à l'adversaire">+</button></div></div>
   </div>
   <p id="mLieuInfo"></p>
+  <div id="blocCotes" hidden><h3>Cotes du match</h3><div class="cotes" id="mCotes"></div><p class="note" id="mCotesInfo"></p></div>
   <div id="blocQualif" hidden><h3>Match nul : qui se qualifie aux tirs au but ?</h3><div class="lieu" id="mQualif"><button data-q="1">Nous</button><button data-q="0">L'adversaire</button></div></div>
   <h3 id="tChoix">Qui a marqué ? Touche un nom pour ajouter un but</h3>
   <div class="puces" id="choix"></div>
@@ -462,6 +468,44 @@ const compter = l => l.reduce((o, [, j]) => (o[j] = (o[j] || 0) + 1, o), {});
 let ouvert = null;
 
 // « detail » remplace la ligne des buteurs (panneau d'un joueur).
+/* ---------- Cotes : estimées d'après les buts marqués et encaissés ---------- */
+// LISSAGE : matchs « moyens » ajoutés à chaque équipe, pour ne pas s'emballer sur peu de résultats.
+// DISPERSION : les scores à 7 varient plus que la loi de Poisson, d'où une binomiale négative.
+// Ces deux valeurs ont été choisies en vérifiant le calcul sur les matchs déjà joués du groupe FSGT.
+const LISSAGE = 3, DISPERSION = 6, MIN_MATCHS = 3;
+function loiButs(moy) {
+  const q = moy / (moy + DISPERSION), p = []; let v = (1 - q) ** DISPERSION;
+  for (let i = 0; i < 60; i++) { p.push(v); v *= q * (i + DISPERSION) / (i + 1); }
+  return p;
+}
+function probas(nous, eux) {
+  const a = loiButs(nous), b = loiButs(eux), p = { V: 0, N: 0, D: 0 };
+  a.forEach((x, i) => b.forEach((y, j) => { p[i > j ? 'V' : i < j ? 'D' : 'N'] += x * y; }));
+  const s = p.V + p.N + p.D; for (const k in p) p[k] /= s;
+  return p;
+}
+// Force d'une équipe par rapport à la moyenne : 1 = moyenne, 2 = deux fois plus de buts.
+const force = (buts, attendus, moy) => (buts + LISSAGE * moy) / (attendus + LISSAGE * moy);
+function cotes(m) {
+  if (!m.avenir) return null;
+  // Le mieux : un classement où figurent les deux équipes.
+  for (const [, c] of comps(saisonDe(m)).sort(([a], [b]) => (b === m.comp) - (a === m.comp))) {
+    const tab = lireClassement(c).filter(l => l.j > 0 && l.bp >= 0 && l.bc >= 0), de = n => tab.find(l => cle(l.nom) === cle(n));
+    const n = c.fsgt && de(c.fsgt.equipe), e = de(m.adv);
+    if (!n || !e || n.j < MIN_MATCHS) continue;
+    const moy = tab.reduce((s, l) => s + l.bp, 0) / tab.reduce((s, l) => s + l.j, 0); if (!moy) continue;
+    const f = (l, x) => force(l[x], l.j * moy, moy);
+    return { p: probas(moy * f(n, 'bp') * f(e, 'bc'), moy * f(e, 'bp') * f(n, 'bc')), info: `D'après les buts marqués et encaissés par les deux équipes en championnat (${n.j} matchs pour nous, ${e.j} pour eux).` };
+  }
+  // Sinon : nos résultats de la saison, et nos matchs contre cet adversaire s'il y en a.
+  const joues = matchs(saisonDe(m)).filter(x => !x.avenir), total = (l, x) => l.reduce((s, y) => s + y[x], 0);
+  if (joues.length < MIN_MATCHS) return { info: `Les cotes s'afficheront quand nous aurons joué ${MIN_MATCHS} matchs.` };
+  const moy = (total(joues, 'pour') + total(joues, 'contre')) / joues.length / 2 || 1, face = joues.filter(x => cle(x.adv) === cle(m.adv));
+  const nous = moy * force(total(joues, 'pour'), joues.length * moy, moy), eux = moy * force(total(joues, 'contre'), joues.length * moy, moy);
+  return { p: probas(nous * force(total(face, 'pour'), face.length * nous, moy), eux * force(total(face, 'contre'), face.length * eux, moy)),
+    info: face.length ? `D'après nos ${joues.length} matchs de la saison, dont ${face.length} contre cet adversaire.` : `Adversaire jamais rencontré cette saison : d'après nos ${joues.length} matchs seulement, donc peu précis.` };
+}
+const cote = p => Math.min(50, Math.max(1.01, 1 / p)).toFixed(2).replace('.', ',');
 function carteMatch(m, detail) {
   const btn = el('button', { className: 'match', onclick: () => ouvrir(m.i) },
     el('b', { textContent: m.adv }),
@@ -469,6 +513,8 @@ function carteMatch(m, detail) {
     el('span', { className: 'score' }, m.avenir ? el('small', { textContent: attenteTexte(m) }) : `${m.pour} – ${m.contre}`));
   if (!m.avenir) btn.lastChild.append(el('small', { className: m.res, textContent: { V: 'Victoire', N: 'Nul', D: 'Défaite' }[m.res] }));
   if (m.c) btn.append(el('small', { textContent: nomComp(m) }));
+  const ct = cotes(m)?.p;
+  if (ct) btn.append(el('small', { textContent: `Cotes : V ${cote(ct.V)} · N ${cote(ct.N)} · D ${cote(ct.D)}` }));
   const texte = detail || Object.entries(compter(m.liste)).map(([j, n]) => nomDe(j) + (n > 1 ? ' ×' + n : '')).join(', ');
   if (texte) btn.append(el('small', { textContent: texte, style: detail ? 'color:var(--ink);font-weight:700' : '' }));
   return btn;
@@ -535,6 +581,13 @@ function dessinerMatch(ms) {
   if (!m) { $('dMatch').close(); toast('Ce match a été supprimé.'); return; }
   $('mTitre').textContent = quand(m);
   $('mLieuInfo').replaceChildren([nomComp(m), m.fs?.j ? 'Journée ' + m.fs.j : '', lisible(m)].filter(Boolean).join(' · ') + ' ', boutonMaps(m), ' ', /^\d+$/.test(m.fs?.stade || '') ? lien('https://www.footfsgtidf.org/annuaire.php?e=' + m.fs.stade, 'Fiche du stade') : '');
+  const ct = cotes(m); $('blocCotes').hidden = !ct;
+  if (ct) {
+    const max = ct.p && Math.max(...Object.values(ct.p));
+    $('mCotes').replaceChildren(...(ct.p ? [['V', 'Victoire'], ['N', 'Nul'], ['D', 'Défaite']].map(([k, t]) => el('div', { className: ct.p[k] === max ? 'favori' : '' },
+      el('span', { textContent: t }), el('b', { textContent: cote(ct.p[k]) }), el('small', { textContent: Math.round(ct.p[k] * 100) + ' %' }))) : []));
+    $('mCotesInfo').textContent = ct.info + (ct.p ? ' Plus la cote est basse, plus le résultat est probable.' : '');
+  }
   const reste = m.pour - m.liste.length;
   $('pasContre').hidden = m.off;
   $('pasNous').textContent = !m.off ? 'Touche un buteur' : reste > 0 ? `Score FSGT, ${reste} buteur${reste > 1 ? 's' : ''} à noter` : reste < 0 ? 'Plus de buteurs que de buts' : 'Score FSGT';
@@ -765,7 +818,7 @@ function lirePage(html) {
         terrain: ok ? '' : info.replace(/\s*[-–—]?\s*\d{1,2}\s*h\s*(\d{2})?\s*/i, '|').replace(/\|\s*[-–—]?\s*/, ', ').replace(/[,\s]+$/, '').slice(0, 80),
         stade: ok ? '' : c[s + 2]?.querySelector('a[href*="annuaire.php"]')?.getAttribute('href').match(/[?&]e=(\d+)/)?.[1] || '' });
     } else if (t.length >= 12 && /^\d+$/.test(t[0]) && t[1] && t.slice(2, 11).every(x => /^[+-]?\d+$/.test(x)))
-      page.classement.push({ nom: t[1].slice(0, 40), pts: +t[2], j: +t[3], g: +t[4], n: +t[5], p: +t[6], f: +t[7], diff: t[11] });
+      page.classement.push({ nom: t[1].slice(0, 40), pts: +t[2], j: +t[3], g: +t[4], n: +t[5], p: +t[6], f: +t[7], bp: +t[9], bc: +t[10], diff: t[11] });
   }
   if (!page.matchs.length) throw Error("Je ne trouve pas de calendrier dans cette page. Vérifie le lien, ou copie bien toute la page.");
   page.equipes = [...new Set(page.matchs.flatMap(m => [m.a, m.b]))].filter(n => !/^exempt$/i.test(n)).sort();
