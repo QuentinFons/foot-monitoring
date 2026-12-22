@@ -130,6 +130,9 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
 .coche input{width:22px;height:22px;flex:none}
 .coche span{flex:1;overflow-wrap:anywhere}
 .archive :is(.ajout,.actions button:not(#noTout,#noRien),.boutons,#agTous,.pas,#choix,#tChoix,#blocQualif,#dMatch details,.petit,.legende){display:none!important}
+.tri{border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:15px}
+.joueur small{display:block;color:var(--soft);font-size:14px}
+.brassage .tour{border-style:dotted;border-width:2px}
 #toast{position:fixed;left:50%;translate:-50% 0;bottom:86px;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:9;width:max-content;max-width:calc(100% - 32px)}
 @media(max-width:560px){dialog{margin:auto 0 0;border-radius:18px 18px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
 @media(min-width:820px){#nouveau{left:auto;right:24px;translate:none}nav{display:none}main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:start}body:not(.vue-matchs) #sMatchs,body:not(.vue-compets) #sCompets,body:not(.vue-calendrier) #sCalendrier,body:not(.vue-buteurs) #sButeurs{display:block}#sCalendrier,#sCompets{margin-bottom:28px}}
@@ -150,7 +153,8 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
   <div><section id="sCompets"><h2>Compétitions</h2><ul class="list" id="compets"></ul>
     <div class="boutons"><button class="go" id="ajChamp">+ Championnat</button><button class="go" id="ajCoupe">+ Coupe</button></div>
   </section>
-  <section id="sMatchs"><h2>Matchs</h2><ul class="list" id="matchs"></ul></section></div>
+  <section id="sMatchs"><h2 id="tAvenir">Matchs à venir</h2><ul class="list" id="avenir"></ul>
+    <div class="dh" id="tJoues" style="margin:24px 0 12px"><h2 style="margin:0">Matchs joués</h2><button id="tri" class="tri"></button></div><ul class="list" id="joues"></ul></section></div>
   <div><section id="sCalendrier"><h2>Calendrier</h2>
     <div class="cal"><div class="mois"><button id="mPrec" aria-label="Mois précédent">‹</button><strong id="moisNom" aria-live="polite"></strong><button id="mSuiv" aria-label="Mois suivant">›</button></div><div class="grille" id="grille"></div></div>
     <p class="legende"><i class="pt"></i> Match. Touche un jour pour en ajouter un.</p>
@@ -186,6 +190,7 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
       </div>
     </div>
     <div id="fcCoupe" class="champs">
+      <label>Tours de brassage (non éliminatoires)<select id="fcBrassage"></select></label>
       <label>Tours préliminaires (1er tour, 2e tour…)<select id="fcPrelim"></select></label>
       <label>Puis la phase finale commence en<select id="fcDebut"></select></label>
     </div>
@@ -415,19 +420,20 @@ const nomDe = j => SPECIAUX[j] || etat.joueurs?.[j] || 'Joueur supprimé';
 const matchs = (s = saisonVue()) => Object.entries(etat.matchs || {}).filter(([, m]) => m?.adv && typeof m.date === 'string' && saisonDe(m) === s).map(([i, m]) => {
   const liste = Object.entries(m.buts || {}).sort(), off = typeof m.fs?.p === 'number', contre = off ? m.fs.c : m.contre || 0, pour = off ? m.fs.p : liste.length, c = etat.competitions?.[m.comp];
   return { i, ...m, contre, liste, pour, off, c, adv: c?.equipes?.[m.eq]?.nom || m.adv,
-    avenir: !off && (!m.date || m.date > jour() || !!m.fs) && !pour && !contre, res: pour > contre ? 'V' : pour < contre ? 'D' : 'N' };
+    avenir: !off && !pour && !contre && typeof m.qualif !== 'boolean' && (!m.date || m.date > jour() || !!m.fs || (m.date === jour() && (!m.heure || m.heure > new Date().toTimeString().slice(0, 5)))), res: pour > contre ? 'V' : pour < contre ? 'D' : 'N' };
 });
 const quand = m => dateFr(m.date) + (m.heure ? ' à ' + m.heure.replace(':', ' h ') : '');
 const attenteTexte = m => m.date && m.date < jour() ? 'Score attendu' : 'À venir';
 const ordre = m => (m.date || '9') + (m.heure || '');
 /* ---------- Compétitions ---------- */
 const FINALE = { 64: '64es de finale', 32: '32es de finale', 16: '16es de finale', 8: '8es de finale', 4: 'Quart de finale', 2: 'Demi-finale', 1: 'Finale' };
-const nomTour = t => FINALE[t] || (/^p\d$/.test(t || '') ? (t === 'p1' ? '1er tour' : t[1] + 'e tour') : '');
-const tours = c => [...Array.from({ length: c.prelim || 0 }, (_, n) => 'p' + (n + 1)), ...[64, 32, 16, 8, 4, 2, 1].filter(n => n <= +(c.debut || 8)).map(String)];
+const estBrassage = t => /^b\d$/.test(t || '');
+const nomTour = t => FINALE[t] || (estBrassage(t) ? 'Brassage ' + t[1] : '') || (/^p\d$/.test(t || '') ? (t === 'p1' ? '1er tour' : t[1] + 'e tour') : '');
+const tours = c => [...Array.from({ length: c.brassage || 0 }, (_, n) => 'b' + (n + 1)), ...Array.from({ length: c.prelim || 0 }, (_, n) => 'p' + (n + 1)), ...[64, 32, 16, 8, 4, 2, 1].filter(n => n <= +(c.debut || 8)).map(String)];
 const comps = (s = saisonVue()) => Object.entries(etat.competitions || {}).filter(([, c]) => c?.nom && c.type && saisonDe(c) === s).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'));
 const nomComp = m => m.c ? m.c.nom + (m.c.type === 'coupe' && nomTour(m.tour) ? ', ' + nomTour(m.tour).toLowerCase() : '') : '';
 // Résultat d'un match de coupe : true = qualifié, false = éliminé, null = pas encore connu
-const passe = m => m.avenir ? null : m.res !== 'N' ? m.res === 'V' : typeof m.qualif === 'boolean' ? m.qualif : null;
+const passe = m => m.avenir || estBrassage(m.tour) ? null : m.res !== 'N' ? m.res === 'V' : typeof m.qualif === 'boolean' ? m.qualif : null;
 const tourLibre = (i, c) => tours(c).find(t => !matchs().some(m => m.comp === i && m.tour === t)) || '1';
 // Un lien Maps collé est ouvert tel quel ; toute autre saisie devient une recherche d'adresse.
 function lienMaps(adresse, terrain) {
@@ -449,15 +455,16 @@ let ouvert = null;
 
 function dessiner() {
   const ms = matchs().sort((a, b) => ordre(b).localeCompare(ordre(a)) || b.i.localeCompare(a.i));
-  const b = { V: 0, N: 0, D: 0, P: 0, C: 0 }, total = {};
+  const b = { V: 0, N: 0, D: 0, P: 0, C: 0 }, total = {}, parType = {}, arch = archivee(saisonVue());
   dessinerSaisons();
   $('nom').textContent = etat.nom || 'Mon équipe';
   document.title = (etat.nom ? etat.nom + ' : ' : '') + 'scores et buteurs';
-  $('matchs').replaceChildren(...ms.map(m => {
+  const lignes = ms.map(m => {
     const { pour, avenir, res: r } = m;
     if (!avenir) { b[r]++; b.P += pour; b.C += m.contre; }
     const c = compter(m.liste);
-    for (const j in c) total[j] = (total[j] || 0) + c[j];
+    const type = m.c?.type || 'amical';
+    for (const j in c) { total[j] = (total[j] || 0) + c[j]; (parType[j] ??= {})[type] = (parType[j][type] || 0) + c[j]; }
     const btn = el('button', { className: 'match', onclick: () => ouvrir(m.i) },
       el('b', { textContent: m.adv }),
       el('small', { textContent: quand(m) + (m.terrain ? ', ' + m.terrain : '') }),
@@ -465,9 +472,18 @@ function dessiner() {
     if (!avenir) btn.lastChild.append(el('small', { className: r, textContent: { V: 'Victoire', N: 'Nul', D: 'Défaite' }[r] }));
     if (m.c) btn.append(el('small', { textContent: nomComp(m) }));
     if (pour) btn.append(el('small', { textContent: Object.entries(c).map(([j, n]) => nomDe(j) + (n > 1 ? ' ×' + n : '')).join(', ') }));
-    return el('li', {}, btn);
-  }));
-  if (!ms.length) $('matchs').append(el('li', {}, el('p', { className: 'vide', textContent: charge ? 'Aucun match. Ajoute le premier avec « Nouveau match ».' : 'Les matchs apparaîtront ici.' })));
+    return { avenir, li: el('li', {}, btn) };
+  });
+  // « ms » est du plus récent au plus ancien ; les matchs à venir s'affichent du plus proche au plus lointain.
+  const avenir = lignes.filter(l => l.avenir).reverse(), joues = lignes.filter(l => !l.avenir), croissant = lire('foot-tri', 'desc') === 'asc';
+  if (croissant) joues.reverse();
+  const vide = t => el('li', {}, el('p', { className: 'vide', textContent: charge ? t : 'Les matchs apparaîtront ici.' }));
+  $('tAvenir').textContent = arch ? 'Matchs sans score' : 'Matchs à venir';
+  $('tAvenir').hidden = $('avenir').hidden = arch && !avenir.length;
+  $('avenir').replaceChildren(...(avenir.length ? avenir.map(l => l.li) : [vide('Aucun match prévu. Ajoute-en un avec « Nouveau match ».')]));
+  $('joues').replaceChildren(...(joues.length ? joues.map(l => l.li) : [vide('Aucun match joué pour le moment.')]));
+  $('tri').hidden = joues.length < 2;
+  $('tri').textContent = croissant ? 'Plus anciens d\'abord ↑' : 'Plus récents d\'abord ↓';
   for (const k in b) $('b' + k).textContent = b[k];
 
   const js = joueurs().sort((x, y) => (total[y[0]] || 0) - (total[x[0]] || 0) || alpha(x, y));
@@ -475,7 +491,7 @@ function dessiner() {
     const n = total[j] || 0;
     return el('li', { className: 'joueur' },
       el('span', { className: 'rang', textContent: n ? 1 + js.filter(x => (total[x[0]] || 0) > n).length : '' }),
-      el('span', { textContent: nom }),
+      el('span', {}, nom, n ? el('small', { textContent: [['championnat', 'Championnat'], ['coupe', 'Coupe'], ['amical', 'Amical']].filter(([t]) => parType[j][t]).map(([t, x]) => x + ' ' + parType[j][t]).join(', ') }) : ''),
       el('strong', { textContent: n, title: 'Buts' }),
       el('button', { className: 'petit', textContent: 'Modifier', ariaLabel: 'Modifier ' + nom, onclick: () => modifierJoueur(j, nom, n) }));
   }));
@@ -492,7 +508,7 @@ function dessinerMatch(ms) {
   const reste = m.pour - m.liste.length;
   $('pasContre').hidden = m.off;
   $('pasNous').textContent = !m.off ? 'Touche un buteur' : reste > 0 ? `Score FSGT, ${reste} buteur${reste > 1 ? 's' : ''} à noter` : reste < 0 ? 'Plus de buteurs que de buts' : 'Score FSGT';
-  const nul = m.c?.type === 'coupe' && m.res === 'N' && !m.avenir;
+  const nul = m.c?.type === 'coupe' && m.res === 'N' && !estBrassage(m.tour) && !!m.date && m.date <= jour();
   $('blocQualif').hidden = !nul;
   $('mQualif').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', m.qualif === (b.dataset.q === '1')));
   options('mComp', choixComps(), m.c ? m.comp : '');
@@ -522,7 +538,7 @@ function dessinerCalendrier(ms) {
     cases.push(el('button', { className: d === auj ? 'auj' : '', ariaLabel: dateFr(d) + (duJour.length ? ', match contre ' + duJour.map(m => m.adv).join(', ') : ', ajouter un match'), onclick: () => duJour.length ? ouvrirJour(d) : nouveauMatch(d) }, String(n), pts));
   }
   $('grille').replaceChildren(...cases);
-  const suite = ms.filter(m => m.date >= auj).reverse().slice(0, 6);
+  const suite = ms.filter(m => m.date >= auj && m.avenir).reverse().slice(0, 6);
   $('prochains').replaceChildren(...suite.map(m => ligneMatch(m, quand(m) + (m.c ? ', ' + nomComp(m) : ''), () => ouvrir(m.i))));
   if (!suite.length) $('prochains').append(el('li', {}, el('p', { className: 'vide', textContent: 'Aucun match prévu pour le moment.' })));
   if (!jourOuvert) return;
@@ -795,7 +811,7 @@ function editerComp(ci, type) {
   compModif = { ci, type }; const c = ci ? etat.competitions[ci] : {};
   $('fcTitre').textContent = (ci ? 'Modifier ' : type === 'coupe' ? 'Nouvelle ' : 'Nouveau ') + (ci ? 'la compétition' : type);
   $('fcNom').value = c.nom || ''; $('fcCoupe').hidden = type !== 'coupe';
-  options('fcPrelim', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), n ? n + (n > 1 ? ' tours' : ' tour') : 'Aucun']), String(c.prelim || 0));
+  for (const [s, k] of [['fcBrassage', 'brassage'], ['fcPrelim', 'prelim']]) options(s, [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), n ? n + (n > 1 ? ' tours' : ' tour') : 'Aucun']), String(c[k] || 0));
   options('fcDebut', [64, 32, 16, 8, 4, 2, 1].map(n => [String(n), FINALE[n]]), c.debut || '8');
   montrer($('dFormComp')); $('fcNom').focus();
 }
@@ -852,6 +868,7 @@ function etapeCoupe(ci, c, ms) {
   for (const t of tours(c)) {
     const m = ms.find(m => m.comp === ci && m.tour === t); if (!m) continue;
     const p = passe(m), nt = nomTour(t).toLowerCase();
+    if (estBrassage(t)) { etape = nt + (m.avenir ? ' à venir' : ' joué'); continue; }
     if (p === false) return 'éliminés en ' + nt;
     etape = p ? (t === '1' ? 'vainqueurs !' : 'qualifiés après : ' + nt) : 'en cours : ' + nt;
   }
@@ -859,24 +876,31 @@ function etapeCoupe(ci, c, ms) {
 }
 function vueCoupe(ci, c, ms) {
   let vivant = true, propose = false;
+  const perdus = ms.filter(m => !tours(c).includes(m.tour)); // tours retirés de la coupe après coup
+  const duel = x => {
+    const q = x.avenir ? null : estBrassage(x.tour) ? { V: true, D: false, N: null }[x.res] : passe(x), s = v => x.avenir ? '' : String(v);
+    return el('button', { className: 'duel', onclick: () => ouvrir(x.i) },
+      el('span', { className: q === null ? '' : q ? 'gagne' : 'perd' }, etat.nom || 'Nous', el('b', { textContent: s(x.pour) })),
+      el('span', { className: q === null ? '' : q ? 'perd' : 'gagne' }, x.adv, el('b', { textContent: s(x.contre) })),
+      el('small', { textContent: quand(x) + (x.terrain ? ', ' + x.terrain : '') + (x.res === 'N' && q !== null ? ', tirs au but' : '') }));
+  };
   return [el('ol', { className: 'tours' }, ...tours(c).map(t => {
-    const liste = ms.filter(m => m.tour === t), m = liste.at(-1), p = m ? passe(m) : null;
+    const liste = ms.filter(m => m.tour === t), m = liste.at(-1), p = m ? passe(m) : null, br = estBrassage(t);
     let texte = '', cls = '';
-    if (m) { texte = m.avenir ? 'À venir' : p === null ? 'Tirs au but à préciser' : p ? (t === '1' ? 'Vainqueurs !' : 'Qualifiés') : 'Éliminés'; cls = p ? 'ok' : ''; }
-    else cls = 'loin';
-    const bloc = el('div', { className: 'tour' }, el('div', { className: 'th' }, el('span', { textContent: nomTour(t) }), el('span', { className: p === null ? '' : p ? 'V' : 'D', textContent: texte })));
-    liste.forEach(x => { const q = passe(x), s = v => x.avenir ? '' : String(v);
-      bloc.append(el('button', { className: 'duel', onclick: () => ouvrir(x.i) },
-        el('span', { className: q === null ? '' : q ? 'gagne' : 'perd' }, etat.nom || 'Nous', el('b', { textContent: s(x.pour) })),
-        el('span', { className: q === null ? '' : q ? 'perd' : 'gagne' }, x.adv, el('b', { textContent: s(x.contre) })),
-        el('small', { textContent: quand(x) + (x.terrain ? ', ' + x.terrain : '') + (x.res === 'N' && q !== null ? ', tirs au but' : '') })), boutonMaps(x)); });
+    if (!m) cls = 'loin';
+    else if (m.avenir) texte = 'À venir';
+    else if (br) texte = { V: 'Victoire', N: 'Nul', D: 'Défaite' }[m.res];
+    else { texte = p === null ? 'Tirs au but à préciser' : p ? (t === '1' ? 'Vainqueurs !' : 'Qualifiés') : 'Éliminés'; cls = p ? 'ok' : ''; }
+    const bloc = el('div', { className: 'tour' }, el('div', { className: 'th' }, el('span', { textContent: nomTour(t) }), el('span', { className: br && m && !m.avenir ? m.res : p === null ? '' : p ? 'V' : 'D', textContent: texte })));
+    liste.forEach(x => bloc.append(duel(x), boutonMaps(x)));
     if (!m) {
-      if (vivant && !propose) { propose = true; bloc.append(el('div', { className: 'actions' }, el('button', { textContent: "+ Saisir l'adversaire", onclick: () => nouveauMatch('', { comp: ci, tour: t }) }))); }
+      // Le brassage n'élimine personne : tous ses adversaires peuvent être saisis à l'avance.
+      if (br || (vivant && !propose)) { if (!br) propose = true; bloc.append(el('div', { className: 'actions' }, el('button', { textContent: "+ Saisir l'adversaire", onclick: () => nouveauMatch('', { comp: ci, tour: t }) }))); }
       else bloc.append(el('small', { textContent: vivant ? 'Si on se qualifie' : 'Parcours terminé' }));
     }
     if (p === false) vivant = false;
-    return el('li', { className: cls }, bloc);
-  }))];
+    return el('li', { className: cls + (br ? ' brassage' : '') }, bloc);
+  })), ...(perdus.length ? [el('h3', { textContent: 'Tour à préciser' }), ...perdus.map(duel)] : [])];
 }
 
 let minuteur;
@@ -921,6 +945,7 @@ function modifierJoueur(j, nom, n) {
 $('nouveau').onclick = () => nouveauMatch(jour());
 $('jAjout').onclick = () => { nouveauMatch(jourOuvert); $('dJour').close(); };
 $('mPrec').onclick = () => changerMois(-1); $('mSuiv').onclick = () => changerMois(1);
+$('tri').onclick = () => { ecrire('foot-tri', lire('foot-tri', 'desc') === 'asc' ? 'desc' : 'asc'); dessiner(); };
 $('nComp').onchange = () => majFormulaire(); $('nAdv').onchange = proposerTerrain;
 $('ajChamp').onclick = () => { if (!$('nouveau').hidden) editerComp(null, 'championnat'); };
 $('ajCoupe').onclick = () => { if (!$('nouveau').hidden) editerComp(null, 'coupe'); };
@@ -950,6 +975,7 @@ $('fComp').onsubmit = async e => {
   }
   if (!nom) { $('fcNom').focus(); toast('Donne un nom à la compétition.'); return; }
   const plus = type === 'coupe' ? { prelim: +$('fcPrelim').value, debut: $('fcDebut').value } : {};
+  const br = +$('fcBrassage').value; if (type === 'coupe' && (br || etat.competitions?.[ci]?.brassage)) plus.brassage = br;
   if (g) importer(i, pageLue, g, equipe, { nom, type, ...(ci ? {} : dansSaison(saisonVue())) });
   else if (ci) {
     for (const [k, v] of Object.entries({ nom, ...plus })) if (etat.competitions[ci]?.[k] !== v) sauver(base + '/' + k, v);
