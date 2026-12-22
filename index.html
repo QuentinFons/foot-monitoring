@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f5132">
+<title>Scores et buteurs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f5132'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='%23fff' stroke-width='7'/%3E%3Cpath d='M50 4v92' stroke='%23fff' stroke-width='7'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f1,#0d1511);--card:light-dark(#fff,#18231d);--ink:light-dark(#14211a,#eef4ef);--soft:light-dark(#54635a,#a5b5ab);--line:light-dark(#dbe2da,#2c3b33);--pitch:#0f5132;--go:light-dark(#0f5132,#ffd43b);--on-go:light-dark(#fff,#14211a);--win:light-dark(#147a43,#5fd08f);--draw:light-dark(#66726a,#a5b5ab);--lose:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:96px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+input[type=text],input[type=date],input[type=time],select{font:inherit;color:inherit;width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+h1,h2{margin:0;line-height:1.1;overflow-wrap:anywhere}
+.wrap{max-width:1080px;margin:auto;padding:0 16px}
+header{background:var(--pitch);color:#fff;padding:20px 0 24px}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(24px,6vw,36px)}
+#nom{text-align:left;padding:0;color:#fff;font:inherit;font-weight:800;line-height:1.1}
+.share{background:#ffd43b;color:#14211a;font-weight:700;padding:0 18px;flex:none}
+.bilan{display:grid;grid-template-columns:repeat(5,1fr);margin:18px 0 0;gap:6px}
+.bilan div{display:flex;flex-direction:column-reverse}
+.bilan dt{font-size:13px;color:#d4e8db}
+.bilan dd{margin:0;font-size:clamp(24px,7vw,36px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.info{background:#ffd43b;color:#14211a;padding:10px 0;font-size:15px}
+nav{display:grid;grid-template-columns:repeat(4,auto);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+nav button{padding:0 4px;font-size:15px;border-radius:0;font-weight:700;color:var(--soft);border-bottom:3px solid transparent;min-height:50px}
+nav [aria-pressed=true]{color:var(--ink);border-color:var(--go)}
+main{padding-top:18px!important}
+section h2{font-size:22px;margin-bottom:12px}
+body:not(.vue-matchs) #sMatchs,body:not(.vue-compets) #sCompets,body:not(.vue-calendrier) #sCalendrier,body:not(.vue-buteurs) #sButeurs{display:none}
+.list{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list li+li{border-top:1px solid var(--line)}
+.match{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:12px 16px;text-align:left;align-items:center}
+.match:hover{background:var(--bg)}
+.match b{font-size:18px;overflow-wrap:anywhere}
+.match small{color:var(--soft);font-size:14px;grid-column:1}
+.score{grid-column:2;grid-row:1/5;font-size:28px;font-weight:800;text-align:right;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score small{display:block;font-size:13px;font-weight:700}
+.V{color:var(--win)}.D{color:var(--lose)}.score .V{color:var(--win)}.score .N{color:var(--draw)}.score .D{color:var(--lose)}
+.joueur{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 8px 6px 16px}
+.joueur span:nth-child(2){overflow-wrap:anywhere}
+.joueur strong{font-size:20px;font-variant-numeric:tabular-nums}
+.rang{color:var(--soft)}
+.petit{color:var(--soft);font-size:14px;padding:0 10px}
+.vide{padding:28px 18px;color:var(--soft);text-align:center;margin:0}
+.ajout{display:flex;gap:8px;margin-top:12px}
+.go{background:var(--go);color:var(--on-go);font-weight:700;padding:0 18px;flex:none}
+#nouveau{white-space:nowrap;position:fixed;left:50%;translate:-50% 0;bottom:calc(18px + env(safe-area-inset-bottom));min-height:54px;padding:0 28px;border-radius:27px;box-shadow:0 4px 18px #0005;z-index:3}
+dialog{width:min(520px,100%);max-width:none;max-height:100dvh;border:0;border-radius:18px;background:var(--card);color:var(--ink);padding:18px}
+dialog::backdrop{background:#000a}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.champs{display:grid;gap:12px}
+.champs label{font-size:14px;color:var(--soft)}
+.lieu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lieu button{border:1px solid var(--line)}
+.lieu [aria-pressed=true]{background:var(--go);color:var(--on-go);font-weight:700;border-color:transparent}
+.tableau{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;background:var(--pitch);color:#fff;border-radius:14px;padding:14px 10px;margin-bottom:16px}
+.tableau p{margin:0;font-size:14px;overflow-wrap:anywhere}
+.tableau output{font-size:60px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.pas{display:flex;justify-content:center;gap:8px;min-height:44px}
+.pas button{width:52px;border:1px solid #ffffff80;font-size:22px}
+.pas span{font-size:13px;align-self:center;color:#d4e8db}
+h3{font-size:16px;margin:16px 0 8px}
+.puces{display:flex;flex-wrap:wrap;gap:8px}
+.puces button{border:1px solid var(--line);padding:0 14px;background:var(--bg);overflow-wrap:anywhere}
+.puces .but{border-color:var(--go);font-weight:700}
+details{margin-top:18px;border-top:1px solid var(--line)}
+summary{padding:12px 0;cursor:pointer;font-weight:700}
+.suppr{color:var(--lose);margin-top:8px;padding:0 4px}
+.mois{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.mois button{width:48px;font-size:24px}
+.mois strong{font-size:18px}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.grille{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.grille span{font-size:13px;color:var(--soft)}
+.grille button{min-height:48px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.grille button:hover{background:var(--bg)}
+.grille .auj{outline:2px solid var(--go);outline-offset:-2px;font-weight:800}
+.pts{display:flex;gap:3px;height:8px}
+.pt{width:8px;height:8px;border-radius:50%;background:var(--win);display:inline-block}
+.legende{margin:8px 4px 0;font-size:14px;color:var(--soft)}
+.prochain{width:100%;text-align:left;padding:10px 16px}
+.prochain small{display:block;color:var(--soft);font-size:14px}
+.prochain span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.boutons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.boutons .go{flex:1 1 160px}
+#dComp{width:min(680px,100%)}
+.equipe{padding:12px 16px}
+.equipe .prochain{padding:8px 12px;margin-top:6px;background:var(--bg);display:flex;justify-content:space-between;gap:12px;align-items:center}
+.equipe .prochain b{white-space:nowrap}
+.equipe small{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.lien{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--go)}
+.actions{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center}
+.actions button{color:var(--go);font-weight:700;padding:0}
+.actions .petit{color:var(--soft);font-weight:400}
+.resume{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:var(--pitch);color:#fff}
+.resume b{font-size:24px;display:block}
+.tours{list-style:none;margin:0;padding:0}
+.tours li+li::before{content:"";display:block;width:3px;height:22px;background:var(--line);margin:0 0 0 28px}
+.tours .ok+li::before{background:var(--win)}
+.tour{border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.ok .tour{border-color:var(--win)}
+.loin .tour{border-style:dashed;color:var(--soft)}
+.th{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:700}
+.duel{width:100%;padding:8px 12px;margin-top:8px;background:var(--bg);text-align:left}
+.duel span{display:flex;justify-content:space-between;gap:12px;font-size:18px;overflow-wrap:anywhere}
+.duel .perd{color:var(--soft)}
+.duel .gagne{font-weight:800}
+.duel small{color:var(--soft);font-size:14px}
+#mLieuInfo{margin:0 0 8px;color:var(--soft)}
+.classement{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:14px;font-variant-numeric:tabular-nums}
+.classement th{font-weight:400;color:var(--soft)}
+.classement th,.classement td{padding:8px 2px;text-align:center;border-bottom:1px solid var(--line)}
+.classement th:nth-child(2),.classement td:nth-child(2){text-align:left;overflow-wrap:anywhere;width:99%}
+.classement td:nth-child(3){font-weight:800;font-size:16px;padding-inline:6px}
+.classement .nous{background:var(--pitch);color:#fff}
+.note{font-size:14px;color:var(--soft);margin:0}
+.erreur{color:var(--lose);margin:0}
+.coller{min-height:88px;border:2px dashed var(--line);border-radius:10px;padding:12px;background:var(--bg);color:var(--soft)}
+.saison{color:#fff;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-size:16px;text-align:left}
+.coche{display:flex;gap:12px;align-items:center;min-height:48px;padding:4px 16px;cursor:pointer}
+.coche input{width:22px;height:22px;flex:none}
+.coche span{flex:1;overflow-wrap:anywhere}
+.archive :is(.ajout,.actions button:not(#noTout,#noRien),.boutons,#agTous,.pas,#choix,#tChoix,#blocQualif,#dMatch details,.petit,.legende){display:none!important}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:86px;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:9;width:max-content;max-width:calc(100% - 32px)}
+@media(max-width:560px){dialog{margin:auto 0 0;border-radius:18px 18px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
+@media(min-width:820px){#nouveau{left:auto;right:24px;translate:none}nav{display:none}main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:start}body:not(.vue-matchs) #sMatchs,body:not(.vue-compets) #sCompets,body:not(.vue-calendrier) #sCalendrier,body:not(.vue-buteurs) #sButeurs{display:block}#sCalendrier,#sCompets{margin-bottom:28px}}
+</style>
+</head>
+<body class="vue-matchs">
+<header><div class="wrap">
+  <div class="top"><h1><button id="nom" title="Changer le nom de l'équipe">Mon équipe</button></h1><button class="share" id="partager">Partager</button></div>
+  <button class="saison" id="saison"></button>
+  <dl class="bilan">
+    <div><dt>Victoires</dt><dd id="bV">0</dd></div><div><dt>Nuls</dt><dd id="bN">0</dd></div><div><dt>Défaites</dt><dd id="bD">0</dd></div><div><dt>Marqués</dt><dd id="bP">0</dd></div><div><dt>Encaissés</dt><dd id="bC">0</dd></div>
+  </dl>
+</div></header>
+<div class="info" id="info" role="status" hidden><div class="wrap" id="infoTexte"></div></div>
+<div class="info" id="bandeau" hidden><div class="wrap"><span id="bandeauTexte"></span> <button id="bandeauOk" style="font-weight:700;text-decoration:underline;padding:0 6px"></button></div></div>
+<nav aria-label="Vues"><button data-vue="matchs" aria-pressed="true">Matchs</button><button data-vue="calendrier" aria-pressed="false">Calendrier</button><button data-vue="compets" aria-pressed="false">Compétitions</button><button data-vue="buteurs" aria-pressed="false">Buteurs</button></nav>
+<main class="wrap">
+  <div><section id="sCompets"><h2>Compétitions</h2><ul class="list" id="compets"></ul>
+    <div class="boutons"><button class="go" id="ajChamp">+ Championnat</button><button class="go" id="ajCoupe">+ Coupe</button></div>
+  </section>
+  <section id="sMatchs"><h2>Matchs</h2><ul class="list" id="matchs"></ul></section></div>
+  <div><section id="sCalendrier"><h2>Calendrier</h2>
+    <div class="cal"><div class="mois"><button id="mPrec" aria-label="Mois précédent">‹</button><strong id="moisNom" aria-live="polite"></strong><button id="mSuiv" aria-label="Mois suivant">›</button></div><div class="grille" id="grille"></div></div>
+    <p class="legende"><i class="pt"></i> Match. Touche un jour pour en ajouter un.</p>
+    <button class="go" id="agTous" style="width:100%;margin-top:12px">Ajouter les matchs à mon agenda</button>
+    <h3>Prochains matchs</h3><ul class="list" id="prochains"></ul>
+  </section>
+  <section id="sButeurs"><h2>Buteurs</h2><ul class="list" id="buteurs"></ul>
+    <form class="ajout" id="fJoueur"><input type="text" id="joueurNom" maxlength="40" placeholder="Ajouter un joueur" aria-label="Nom du joueur" autocomplete="off"><button class="go">Ajouter</button></form>
+  </section></div>
+</main>
+<button class="go" id="nouveau">+ Nouveau match</button>
+
+<dialog id="dComp" aria-labelledby="cTitre">
+  <div class="dh"><h2 id="cTitre"></h2><button class="go" data-fermer>Fermer</button></div>
+  <div id="cCorps"></div>
+  <form class="ajout" id="fEquipe"><input type="text" id="equipeNom" maxlength="40" placeholder="Ajouter une équipe adverse" aria-label="Nom de l'équipe adverse" autocomplete="off"><button class="go">Ajouter</button></form>
+  <div class="actions" style="margin-top:14px"><button id="cModif">Modifier</button><button class="suppr" id="cSuppr" style="margin:0;color:var(--lose)">Supprimer la compétition</button></div>
+</dialog>
+
+<dialog id="dFormComp" aria-labelledby="fcTitre"><form id="fComp">
+  <div class="dh"><h2 id="fcTitre"></h2><button type="button" data-fermer>Annuler</button></div>
+  <div class="champs">
+    <label><span id="fcNomTexte">Nom</span><input type="text" id="fcNom" maxlength="60" autocomplete="off"></label>
+    <div id="fcFsgt" class="champs">
+      <label>Lien de la page calendrier FSGT (facultatif)<input type="text" id="fcLien" inputmode="url" autocomplete="off" placeholder="https://www.footfsgtidf.org/calendriers.php?g=…"></label>
+      <label>Nom de notre équipe sur le site FSGT<input type="text" id="fcEquipe" maxlength="40" autocomplete="off"></label>
+      <p class="note">Avec le lien, les adversaires, les dates, les horaires, les stades et le classement se remplissent tout seuls. Sans lien, tu saisis à la main.</p>
+      <p class="erreur" id="fcErreur" role="alert" hidden></p>
+      <div class="puces" id="fcChoix" hidden></div>
+      <div id="fcColler" class="champs" hidden>
+        <p class="note"><a class="lien" id="fcOuvrir" target="_blank" rel="noopener noreferrer">Ouvrir la page FSGT</a><br>Sélectionne toute la page, copie, puis colle dans le cadre :</p>
+        <div class="coller" id="fcZone" contenteditable="true" role="textbox" aria-label="Coller la page FSGT ici"></div>
+      </div>
+    </div>
+    <div id="fcCoupe" class="champs">
+      <label>Tours préliminaires (1er tour, 2e tour…)<select id="fcPrelim"></select></label>
+      <label>Puis la phase finale commence en<select id="fcDebut"></select></label>
+    </div>
+    <button class="go" id="fcOk">Enregistrer</button>
+  </div>
+</form></dialog>
+
+<dialog id="dTerrain" aria-labelledby="teTitre"><form id="fTerrain">
+  <div class="dh"><h2 id="teTitre"></h2><button type="button" data-fermer>Annuler</button></div>
+  <div class="champs">
+    <label id="teNomBloc">Nom de l'équipe<input type="text" id="teNom" maxlength="40" required autocomplete="off"></label>
+    <label>Terrain<input type="text" id="teTerrain" maxlength="80" autocomplete="off" placeholder="Ex. : stade Jean Bouin, terrain 2"></label>
+    <label>Adresse ou lien Maps<input type="text" id="teAdresse" maxlength="300" autocomplete="off" placeholder="Adresse, ou lien copié depuis Maps"></label>
+    <button class="go">Enregistrer</button>
+    <button type="button" class="suppr" id="teSuppr">Supprimer cette équipe</button>
+  </div>
+</form></dialog>
+
+<dialog id="dNouveau" aria-labelledby="tNouveau"><form id="fMatch">
+  <div class="dh"><h2 id="tNouveau">Nouveau match</h2><button type="button" data-fermer>Annuler</button></div>
+  <div class="champs">
+    <label>Compétition<select id="nComp"></select></label>
+    <label id="nTourBloc">Tour<select id="nTour"></select></label>
+    <label>Adversaire<input type="text" id="nAdv" maxlength="40" required autocomplete="off"></label>
+    <div class="puces" id="nEquipes"></div>
+    <div class="deux"><label>Date (vide si pas encore fixée)<input type="date" id="nDate"></label><label>Heure (facultatif)<input type="time" id="nHeure"></label></div>
+    <label>Terrain (facultatif)<input type="text" id="nTerrain" maxlength="80" autocomplete="off" placeholder="Ex. : stade Jean Bouin, terrain 2"></label>
+    <label>Adresse ou lien Maps (facultatif)<input type="text" id="nAdresse" maxlength="300" autocomplete="off"></label>
+    <button class="go">Créer le match</button>
+  </div>
+</form></dialog>
+
+<dialog id="dMatch" aria-labelledby="mTitre">
+  <div class="dh"><h2 id="mTitre"></h2><button class="go" data-fermer>Terminé</button></div>
+  <div class="tableau">
+    <div><p id="mNous"></p><output id="mPour">0</output><div class="pas"><span id="pasNous">Touche un buteur</span></div></div>
+    <span aria-hidden="true">–</span>
+    <div><p id="mEux"></p><output id="mContre">0</output><div class="pas" id="pasContre"><button id="moins" aria-label="Retirer un but à l'adversaire">−</button><button id="plus" aria-label="Ajouter un but à l'adversaire">+</button></div></div>
+  </div>
+  <p id="mLieuInfo"></p>
+  <div id="blocQualif" hidden><h3>Match nul : qui se qualifie aux tirs au but ?</h3><div class="lieu" id="mQualif"><button data-q="1">Nous</button><button data-q="0">L'adversaire</button></div></div>
+  <h3 id="tChoix">Qui a marqué ? Touche un nom pour ajouter un but</h3>
+  <div class="puces" id="choix"></div>
+  <form class="ajout" id="fButeur"><input type="text" id="buteurNom" maxlength="40" placeholder="Autre joueur" aria-label="Autre joueur qui a marqué" autocomplete="off"><button class="go">+ But</button></form>
+  <div id="blocButs"><h3 id="tButs">Nos buts (touche pour retirer)</h3><div class="puces" id="buts"></div></div>
+  <details><summary>Modifier ou supprimer le match</summary><div class="champs">
+    <label>Adversaire<input type="text" id="mAdv" maxlength="40" autocomplete="off"></label>
+    <label>Compétition<select id="mComp"></select></label>
+    <label id="mTourBloc">Tour<select id="mTour"></select></label>
+    <div class="deux"><label>Date<input type="date" id="mDate"></label><label>Heure<input type="time" id="mHeure"></label></div>
+    <label>Terrain<input type="text" id="mTerrain" maxlength="80" autocomplete="off"></label>
+    <label>Adresse ou lien Maps<input type="text" id="mAdresse" maxlength="300" autocomplete="off"></label>
+  </div><button class="suppr" id="supprimer">Supprimer ce match</button></details>
+</dialog>
+<dialog id="dJour" aria-labelledby="jTitre">
+  <div class="dh"><h2 id="jTitre"></h2><button data-fermer>Fermer</button></div>
+  <ul class="list" id="jListe"></ul>
+  <button class="go" id="jAjout" style="width:100%;margin-top:14px">+ Ajouter un match ce jour</button>
+</dialog>
+<dialog id="dSaisons" aria-labelledby="saTitre">
+  <div class="dh"><h2 id="saTitre">Saisons</h2><button data-fermer>Fermer</button></div>
+  <ul class="list" id="saListe"></ul>
+  <div class="boutons"><button class="go" id="saClore">Clôturer la saison en cours</button><button class="go" id="saNouvelle">+ Nouvelle saison</button></div>
+  <p class="note" id="saAide" style="margin-top:12px"></p>
+</dialog>
+
+<dialog id="dNomSaison" aria-labelledby="nsTitre"><form id="fNomSaison">
+  <div class="dh"><h2 id="nsTitre">Renommer la saison</h2><button type="button" data-fermer>Annuler</button></div>
+  <div class="champs"><label>Nom<input type="text" id="nsNom" maxlength="40" required autocomplete="off"></label><button class="go">Enregistrer</button></div>
+</form></dialog>
+
+<dialog id="dClore" aria-labelledby="clTitre">
+  <div class="dh"><h2 id="clTitre"></h2><button data-fermer>Annuler</button></div>
+  <p class="resume" id="clBilan"></p>
+  <p class="erreur" id="clAlerte" style="margin-bottom:12px"></p>
+  <p>Les matchs, les compétitions et les buteurs seront archivés pour toute l'équipe. Ils resteront consultables, mais plus modifiables.</p>
+  <button class="go" id="clOk" style="width:100%">Clôturer et archiver</button>
+</dialog>
+
+<dialog id="dNouvelle" aria-labelledby="noTitre"><form id="fSaison">
+  <div class="dh"><h2 id="noTitre">Nouvelle saison</h2><button type="button" data-fermer>Plus tard</button></div>
+  <div class="champs">
+    <label>Nom<input type="text" id="noNom" maxlength="40" required autocomplete="off"></label>
+    <div id="noBloc"><h3 style="margin-top:4px">Joueurs à reprendre</h3>
+      <p class="note" id="noAide"></p>
+      <div class="actions"><button type="button" id="noTout">Tout cocher</button><button type="button" id="noRien">Tout décocher</button></div>
+      <ul class="list" id="noJoueurs"></ul></div>
+    <button class="go" id="noOk">Créer la saison</button>
+  </div>
+</form></dialog>
+
+<dialog id="dAgenda" aria-labelledby="agTitre">
+  <div class="dh"><h2 id="agTitre">Ajouter à mon agenda</h2><button data-fermer>Fermer</button></div>
+  <div class="champs">
+    <p class="note" id="agInfo"></p>
+    <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px;color:var(--ink)"><input type="checkbox" id="agPasses" style="width:22px;height:22px">Inclure les matchs déjà joués</label>
+    <button class="go" id="agOk"></button>
+    <p class="note" id="agAide"></p>
+  </div>
+  <details id="agUn"><summary>Google Agenda, match par match</summary><ul class="list" id="agListe"></ul></details>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DB = (window.DB_URL || '').replace(/\/+$/, '');
+const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+// Le code d'équipe est dans le lien (après #). Il reste dans l'adresse pour les favoris et raccourcis.
+const lu = location.hash.slice(1);
+const code = !DB ? 'essai' : /^[\w-]{20,}$/.test(lu) ? lu : lire('foot-code', null);
+if (DB && code) { ecrire('foot-code', code); if (lu !== code) history.replaceState(null, '', '#' + code); }
+addEventListener('hashchange', () => { if (location.hash.slice(1) !== code) location.reload(); });
+
+/* ---------- Données : état du serveur + modifications en attente ---------- */
+const K = 'foot-' + code, KQ = K + '-attente';
+let serveur = lire(K, {}) || {}, attente = lire(KQ, []), etat = {};
+let charge = !DB, enLigne = !DB, envoi = false, refuse = false;
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+function poser(racine, chemin, val) {
+  const p = chemin.split('/').filter(Boolean);
+  if (!p.length) return val || {};
+  const r = { ...racine }; let o = r;
+  p.slice(0, -1).forEach(k => o = o[k] = { ...(o[k] || {}) });
+  if (val === null) delete o[p.at(-1)]; else o[p.at(-1)] = val;
+  return r;
+}
+const appliquer = (e, op) => op.m ? Object.entries(op.m).reduce((x, [c, v]) => poser(x, c, v), e) : poser(e, op.c, op.v);
+function maj() {
+  etat = attente.reduce(appliquer, serveur);
+  dessiner();
+}
+const sauver = (c, v) => ajouter({ c, v });
+const sauverTout = (m, force) => ajouter({ m }, force);
+function ajouter(op, force) {
+  if (!force && archivee(saisonVue()) && (op.m ? Object.keys(op.m) : [op.c]).some(c => /^(matchs|competitions|joueurs)\b/.test(c))) { toast('Cette saison est archivée, on ne peut plus la modifier.'); maj(); return; }
+  attente.push(op);
+  if (!DB) { serveur = appliquer(serveur, op); attente = []; ecrire(K, serveur); }
+  ecrire(KQ, attente);
+  maj(); envoyer();
+}
+async function envoyer() {
+  if (!DB || envoi || !code) return;
+  envoi = true;
+  while (attente.length) {
+    const op = attente[0];
+    try {
+      const r = await fetch(`${DB}/equipes/${code}${op.m ? '' : '/' + op.c}.json`, { method: op.m ? 'PATCH' : 'PUT', body: JSON.stringify(op.m || op.v), signal: AbortSignal.timeout(15000) });
+      if (r.status >= 500 || r.status === 429) break;
+      if (r.ok) { serveur = appliquer(serveur, op); ecrire(K, serveur); }
+      else toast('Cette modification a été refusée. Le match a peut-être été supprimé.');
+    } catch { break; }
+    attente.shift(); ecrire(KQ, attente); maj();
+  }
+  envoi = false; statut();
+}
+let flux;
+function ecouter() {
+  if (!DB || !code) return;
+  flux?.close();
+  const f = flux = new EventSource(`${DB}/equipes/${code}.json`);
+  const recu = patch => ev => {
+    const { path, data } = JSON.parse(ev.data);
+    if (patch) for (const k in data) serveur = poser(serveur, path + '/' + k, data[k]);
+    else serveur = poser(serveur, path, data);
+    charge = enLigne = true; refuse = false; ecrire(K, serveur); maj(); envoyer(); verifierFsgt();
+  };
+  f.addEventListener('put', recu(false));
+  f.addEventListener('patch', recu(true));
+  f.addEventListener('cancel', () => { refuse = true; f.close(); statut(); });
+  f.onerror = async () => {
+    enLigne = false; statut();
+    if (f.readyState !== 2) return;
+    try { refuse = [401, 403].includes((await fetch(`${DB}/equipes/${code}/nom.json`)).status); } catch {}
+    statut();
+  };
+}
+setInterval(() => { if (flux?.readyState === 2) ecouter(); envoyer(); }, 10000);
+addEventListener('online', () => { ecouter(); envoyer(); });
+addEventListener('offline', () => { enLigne = false; statut(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { ecouter(); envoyer(); } });
+
+function statut() {
+  let t = '';
+  if (!DB) t = 'Mode essai : les données restent sur cet appareil et ne sont pas encore partagées.';
+  else if (!code) t = "Ouvre le lien complet envoyé par ton équipe pour voir les matchs.";
+  else if (refuse) t = "Accès refusé : ce lien d'équipe n'est pas le bon.";
+  else if (!enLigne && charge || !navigator.onLine) t = attente.length ? 'Hors connexion. Tes modifications partiront au retour du réseau.' : 'Hors connexion. Tu vois la dernière version reçue.';
+  else if (!charge) t = 'Chargement…';
+  $('info').hidden = !t; $('infoTexte').textContent = t;
+  $('nouveau').hidden = !code || refuse || archivee(saisonVue());
+  $('partager').hidden = !DB || !code || refuse;
+}
+
+/* ---------- Affichage ---------- */
+const el = (tag, props = {}, ...enfants) => { const e = Object.assign(document.createElement(tag), props); e.append(...enfants); return e; };
+const jour = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const dateFr = s => !s ? 'Date à fixer' : new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const alpha = (a, b) => a[1].localeCompare(b[1], 'fr');
+/* ---------- Saisons ---------- */
+let saisonChoisie = null;
+const saisonDe = x => x?.saison || 'base';
+const archivee = s => !!etat.saisons?.[s]?.close;
+const saisons = () => { const l = Object.entries(etat.saisons || {}).filter(([, s]) => s?.nom).map(([i, s]) => ({ i, ...s })); if (!l.some(s => s.i === 'base')) l.push({ i: 'base' }); return l.sort((a, b) => (b.debut || 0) - (a.debut || 0)); };
+const saisonActive = () => saisons().find(s => !s.close)?.i || null;
+const saisonVue = () => saisonChoisie && saisons().some(s => s.i === saisonChoisie) ? saisonChoisie : saisonActive() || saisons()[0].i;
+function nomSaison(s) {
+  if (etat.saisons?.[s]?.nom) return etat.saisons[s].nom;
+  const d = Object.values(etat.matchs || {}).filter(m => saisonDe(m) === s && m?.date).map(m => m.date).sort()[0] || jour();
+  const a = +d.slice(0, 4) - (+d.slice(5, 7) < 7 ? 1 : 0); return `Saison ${a}-${a + 1}`;
+}
+const dansSaison = s => s === 'base' ? {} : { saison: s };
+// Effectif d'une saison : les joueurs inscrits, plus tous ceux qui y ont marqué.
+function joueurs(s = saisonVue()) {
+  const tous = Object.entries(etat.joueurs || {});
+  if (s === 'base' && !archivee(s)) return tous.sort(alpha);
+  const ids = new Set(Object.keys(etat.saisons?.[s]?.joueurs || {}));
+  for (const m of Object.values(etat.matchs || {})) if (saisonDe(m) === s) Object.values(m?.buts || {}).forEach(j => ids.add(j));
+  return tous.filter(([j]) => ids.has(j)).sort(alpha);
+}
+const SPECIAUX = { inconnu: 'Buteur inconnu', csc: 'But contre son camp (adverse)' };
+const nomDe = j => SPECIAUX[j] || etat.joueurs?.[j] || 'Joueur supprimé';
+const matchs = (s = saisonVue()) => Object.entries(etat.matchs || {}).filter(([, m]) => m?.adv && typeof m.date === 'string' && saisonDe(m) === s).map(([i, m]) => {
+  const liste = Object.entries(m.buts || {}).sort(), off = typeof m.fs?.p === 'number', contre = off ? m.fs.c : m.contre || 0, pour = off ? m.fs.p : liste.length, c = etat.competitions?.[m.comp];
+  return { i, ...m, contre, liste, pour, off, c, adv: c?.equipes?.[m.eq]?.nom || m.adv,
+    avenir: !off && (!m.date || m.date > jour() || !!m.fs) && !pour && !contre, res: pour > contre ? 'V' : pour < contre ? 'D' : 'N' };
+});
+const quand = m => dateFr(m.date) + (m.heure ? ' à ' + m.heure.replace(':', ' h ') : '');
+const attenteTexte = m => m.date && m.date < jour() ? 'Score attendu' : 'À venir';
+const ordre = m => (m.date || '9') + (m.heure || '');
+/* ---------- Compétitions ---------- */
+const FINALE = { 64: '64es de finale', 32: '32es de finale', 16: '16es de finale', 8: '8es de finale', 4: 'Quart de finale', 2: 'Demi-finale', 1: 'Finale' };
+const nomTour = t => FINALE[t] || (/^p\d$/.test(t || '') ? (t === 'p1' ? '1er tour' : t[1] + 'e tour') : '');
+const tours = c => [...Array.from({ length: c.prelim || 0 }, (_, n) => 'p' + (n + 1)), ...[64, 32, 16, 8, 4, 2, 1].filter(n => n <= +(c.debut || 8)).map(String)];
+const comps = (s = saisonVue()) => Object.entries(etat.competitions || {}).filter(([, c]) => c?.nom && c.type && saisonDe(c) === s).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'));
+const nomComp = m => m.c ? m.c.nom + (m.c.type === 'coupe' && nomTour(m.tour) ? ', ' + nomTour(m.tour).toLowerCase() : '') : '';
+// Résultat d'un match de coupe : true = qualifié, false = éliminé, null = pas encore connu
+const passe = m => m.avenir ? null : m.res !== 'N' ? m.res === 'V' : typeof m.qualif === 'boolean' ? m.qualif : null;
+const tourLibre = (i, c) => tours(c).find(t => !matchs().some(m => m.comp === i && m.tour === t)) || '1';
+// Un lien Maps collé est ouvert tel quel ; toute autre saisie devient une recherche d'adresse.
+function lienMaps(adresse, terrain) {
+  const brut = (adresse || '').match(/https:\/\/\S+/)?.[0];
+  if (brut) try { const u = new URL(brut); if (/(^|\.)(goo\.gl|google\.[a-z.]{2,6}|maps\.apple\.com|waze\.com)$/.test(u.hostname)) return u.href; } catch {}
+  const q = (adresse || terrain || '').trim();
+  return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : '';
+}
+const lien = (url, texte) => el('a', { className: 'lien', href: url, target: '_blank', rel: 'noopener noreferrer', textContent: texte });
+const boutonMaps = (o, texte = 'Ouvrir dans Maps') => {
+  const stade = o?.fs?.terrain && o.terrain === o.fs.terrain && !o.adresse;
+  // On retire le numéro de terrain (« n°2B », « honneur B », « F7 »), que Maps ne connaît pas.
+  const url = lienMaps(stade ? 'stade ' + o.terrain.replace(/n°\s*\S+/i, '').replace(/\b(honneur|hon|annexe|f7)\b\s*[A-Z]?\b/gi, '').replace(/\s+[A-Z](?=,|$)/g, '').replace(/\s+/g, ' ').replace(/ ,/g, ',').trim() + ', Île-de-France' : o?.adresse, '');
+  return url ? lien(url, texte) : '';
+};
+const lisible = o => [o?.terrain, /https?:\/\//.test(o?.adresse || '') ? '' : o?.adresse].filter(Boolean).join(', ');
+const compter = l => l.reduce((o, [, j]) => (o[j] = (o[j] || 0) + 1, o), {});
+let ouvert = null;
+
+function dessiner() {
+  const ms = matchs().sort((a, b) => ordre(b).localeCompare(ordre(a)) || b.i.localeCompare(a.i));
+  const b = { V: 0, N: 0, D: 0, P: 0, C: 0 }, total = {};
+  dessinerSaisons();
+  $('nom').textContent = etat.nom || 'Mon équipe';
+  document.title = (etat.nom ? etat.nom + ' : ' : '') + 'scores et buteurs';
+  $('matchs').replaceChildren(...ms.map(m => {
+    const { pour, avenir, res: r } = m;
+    if (!avenir) { b[r]++; b.P += pour; b.C += m.contre; }
+    const c = compter(m.liste);
+    for (const j in c) total[j] = (total[j] || 0) + c[j];
+    const btn = el('button', { className: 'match', onclick: () => ouvrir(m.i) },
+      el('b', { textContent: m.adv }),
+      el('small', { textContent: quand(m) + (m.terrain ? ', ' + m.terrain : '') }),
+      el('span', { className: 'score' }, avenir ? el('small', { textContent: attenteTexte(m) }) : `${pour} – ${m.contre}`));
+    if (!avenir) btn.lastChild.append(el('small', { className: r, textContent: { V: 'Victoire', N: 'Nul', D: 'Défaite' }[r] }));
+    if (m.c) btn.append(el('small', { textContent: nomComp(m) }));
+    if (pour) btn.append(el('small', { textContent: Object.entries(c).map(([j, n]) => nomDe(j) + (n > 1 ? ' ×' + n : '')).join(', ') }));
+    return el('li', {}, btn);
+  }));
+  if (!ms.length) $('matchs').append(el('li', {}, el('p', { className: 'vide', textContent: charge ? 'Aucun match. Ajoute le premier avec « Nouveau match ».' : 'Les matchs apparaîtront ici.' })));
+  for (const k in b) $('b' + k).textContent = b[k];
+
+  const js = joueurs().sort((x, y) => (total[y[0]] || 0) - (total[x[0]] || 0) || alpha(x, y));
+  $('buteurs').replaceChildren(...js.map(([j, nom]) => {
+    const n = total[j] || 0;
+    return el('li', { className: 'joueur' },
+      el('span', { className: 'rang', textContent: n ? 1 + js.filter(x => (total[x[0]] || 0) > n).length : '' }),
+      el('span', { textContent: nom }),
+      el('strong', { textContent: n, title: 'Buts' }),
+      el('button', { className: 'petit', textContent: 'Modifier', ariaLabel: 'Modifier ' + nom, onclick: () => modifierJoueur(j, nom, n) }));
+  }));
+  if (!js.length) $('buteurs').append(el('li', {}, el('p', { className: 'vide', textContent: "Ajoute les joueurs de l'équipe ci-dessous." })));
+  dessinerCalendrier(ms); dessinerComps(ms); dessinerMatch(ms); statut();
+}
+
+function dessinerMatch(ms) {
+  if (!ouvert) return;
+  const m = ms.find(x => x.i === ouvert);
+  if (!m) { $('dMatch').close(); toast('Ce match a été supprimé.'); return; }
+  $('mTitre').textContent = quand(m);
+  $('mLieuInfo').replaceChildren([nomComp(m), m.fs?.j ? 'Journée ' + m.fs.j : '', lisible(m)].filter(Boolean).join(' · ') + ' ', boutonMaps(m), ' ', /^\d+$/.test(m.fs?.stade || '') ? lien('https://www.footfsgtidf.org/annuaire.php?e=' + m.fs.stade, 'Fiche du stade') : '');
+  const reste = m.pour - m.liste.length;
+  $('pasContre').hidden = m.off;
+  $('pasNous').textContent = !m.off ? 'Touche un buteur' : reste > 0 ? `Score FSGT, ${reste} buteur${reste > 1 ? 's' : ''} à noter` : reste < 0 ? 'Plus de buteurs que de buts' : 'Score FSGT';
+  const nul = m.c?.type === 'coupe' && m.res === 'N' && !m.avenir;
+  $('blocQualif').hidden = !nul;
+  $('mQualif').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', m.qualif === (b.dataset.q === '1')));
+  options('mComp', choixComps(), m.c ? m.comp : '');
+  $('mTourBloc').hidden = m.c?.type !== 'coupe';
+  if (m.c?.type === 'coupe') options('mTour', tours(m.c).map(t => [t, nomTour(t)]), m.tour);
+  $('mNous').textContent = etat.nom || 'Nous'; $('mEux').textContent = m.adv;
+  $('mPour').textContent = m.pour; $('mContre').textContent = m.contre;
+  $('moins').disabled = !m.contre;
+  $('choix').replaceChildren(...[...joueurs(), ...Object.entries(SPECIAUX)].map(([j, nom]) =>
+    el('button', { textContent: nom, onclick: () => marquer(j) })));
+  $('blocButs').hidden = !m.liste.length;
+  $('buts').replaceChildren(...m.liste.map(([bId, j]) =>
+    el('button', { className: 'but', textContent: nomDe(j) + (archivee(saisonVue()) ? '' : ' ✕'), ariaLabel: 'Retirer le but de ' + nomDe(j), onclick: () => sauver(`matchs/${ouvert}/buts/${bId}`, null) })));
+  for (const [champ, v] of [['mAdv', m.adv], ['mDate', m.date], ['mHeure', m.heure || ''], ['mTerrain', m.terrain || ''], ['mAdresse', m.adresse || '']]) if (document.activeElement !== $(champ)) $(champ).value = v;
+}
+/* ---------- Calendrier ---------- */
+let mois = jour().slice(0, 7), jourOuvert = null;
+const ligneMatch = (m, haut, clic) => el('li', {}, el('button', { className: 'prochain', onclick: clic }, el('small', { textContent: haut }), el('b', { textContent: m.adv })));
+function dessinerCalendrier(ms) {
+  const auj = jour(), [an, mo] = mois.split('-').map(Number);
+  $('moisNom').textContent = new Date(an, mo - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const cases = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'].map(t => el('span', { textContent: t }));
+  for (let v = (new Date(an, mo - 1, 1).getDay() + 6) % 7; v > 0; v--) cases.push(el('span'));
+  for (let n = 1; n <= new Date(an, mo, 0).getDate(); n++) {
+    const d = mois + '-' + String(n).padStart(2, '0'), duJour = ms.filter(m => m.date === d);
+    const pts = el('span', { className: 'pts' }, ...duJour.slice(0, 3).map(() => el('i', { className: 'pt' })));
+    cases.push(el('button', { className: d === auj ? 'auj' : '', ariaLabel: dateFr(d) + (duJour.length ? ', match contre ' + duJour.map(m => m.adv).join(', ') : ', ajouter un match'), onclick: () => duJour.length ? ouvrirJour(d) : nouveauMatch(d) }, String(n), pts));
+  }
+  $('grille').replaceChildren(...cases);
+  const suite = ms.filter(m => m.date >= auj).reverse().slice(0, 6);
+  $('prochains').replaceChildren(...suite.map(m => ligneMatch(m, quand(m) + (m.c ? ', ' + nomComp(m) : ''), () => ouvrir(m.i))));
+  if (!suite.length) $('prochains').append(el('li', {}, el('p', { className: 'vide', textContent: 'Aucun match prévu pour le moment.' })));
+  if (!jourOuvert) return;
+  $('jTitre').textContent = dateFr(jourOuvert);
+  $('jListe').replaceChildren(...ms.filter(m => m.date === jourOuvert).map(m => ligneMatch(m, [m.heure?.replace(':', ' h '), nomComp(m)].filter(Boolean).join(', '), () => { ouvrir(m.i); $('dJour').close(); })));
+  $('jListe').hidden = !$('jListe').children.length;
+}
+function ouvrirJour(d) { jourOuvert = d; dessiner(); montrer($('dJour')); }
+let auto = { nTerrain: '', nAdresse: '' };
+const equipeDe = (ci, nom) => Object.entries(etat.competitions?.[ci]?.equipes || {}).find(([, e]) => e?.nom?.toLowerCase() === nom.trim().toLowerCase());
+// Propose le terrain enregistré pour l'adversaire, sans écraser une saisie manuelle.
+function proposerTerrain() {
+  const o = equipeDe($('nComp').value, $('nAdv').value)?.[1];
+  for (const [ch, k] of [['nTerrain', 'terrain'], ['nAdresse', 'adresse']]) if ($(ch).value === auto[ch]) $(ch).value = auto[ch] = o?.[k] || '';
+}
+function majFormulaire(tour) {
+  const ci = $('nComp').value, c = etat.competitions?.[ci];
+  $('nTourBloc').hidden = c?.type !== 'coupe';
+  if (c?.type === 'coupe') options('nTour', tours(c).map(t => [t, nomTour(t)]), tour || tourLibre(ci, c));
+  const eqs = c?.type === 'championnat' ? Object.values(c.equipes || {}).filter(e => e?.nom).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')) : [];
+  $('nEquipes').hidden = !eqs.length;
+  $('nEquipes').replaceChildren(...eqs.map(e => el('button', { type: 'button', textContent: e.nom, onclick: () => { $('nAdv').value = e.nom; proposerTerrain(); } })));
+  proposerTerrain();
+}
+function nouveauMatch(d, o = {}) {
+  if ($('nouveau').hidden) return;
+  $('fMatch').reset(); auto = { nTerrain: '', nAdresse: '' };
+  options('nComp', choixComps(), o.comp || ''); $('nDate').value = d; $('nAdv').value = o.adv || '';
+  majFormulaire(o.tour); montrer($('dNouveau')); $('dNouveau').scrollTop = 0; $(o.adv ? 'nDate' : 'nAdv').focus();
+}
+function equipeNommee(ci, nom) {
+  const deja = equipeDe(ci, nom); if (deja) return deja[0];
+  const e = id(); sauver(`competitions/${ci}/equipes/${e}`, { nom }); return e;
+}
+function editerTerrain(ei) {
+  terrainModif = ei; const o = etat.competitions[compOuverte].equipes[ei] || {};
+  $('teTitre').textContent = "Modifier l'équipe";
+  $('teNom').value = o.nom || ''; $('teTerrain').value = o.terrain || ''; $('teAdresse').value = o.adresse || '';
+  montrer($('dTerrain'));
+}
+/* ---------- Gestion des saisons ---------- */
+const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+function contenuSaison(s) {
+  const cs = comps(s).map(([, c]) => c.type), ch = cs.filter(t => t === 'championnat').length;
+  return [pluriel(ch, 'championnat'), pluriel(cs.length - ch, 'coupe'), pluriel(matchs(s).length, 'match')].join(', ');
+}
+function bilanSaison(s) {
+  const ms = matchs(s), n = { V: 0, N: 0, D: 0 }, buts = {};
+  ms.filter(m => !m.avenir).forEach(m => n[m.res]++);
+  ms.forEach(m => m.liste.forEach(([, j]) => { if (!SPECIAUX[j]) buts[j] = (buts[j] || 0) + 1; }));
+  const max = Math.max(0, ...Object.values(buts)), tops = Object.keys(buts).filter(j => buts[j] === max).map(nomDe);
+  return `${n.V} V, ${n.N} N, ${n.D} D.` + (max ? ` Meilleur buteur : ${tops.join(', ')} (${max}).` : '');
+}
+function voirSaison(s) {
+  saisonChoisie = s === saisonActive() ? null : s;
+  const dates = matchs().map(m => m.date).filter(Boolean).sort();
+  mois = (archivee(s) && dates.at(-1) || jour()).slice(0, 7); maj();
+}
+function dessinerSaisons() {
+  const vue = saisonVue(), act = saisonActive(), arch = archivee(vue);
+  document.documentElement.classList.toggle('archive', arch);
+  $('saison').textContent = nomSaison(vue) + (arch ? ' (archivée)' : ''); $('saison').hidden = !code;
+  $('tButs').textContent = arch ? 'Nos buts' : 'Nos buts (touche pour retirer)';
+  $('bandeau').hidden = !arch;
+  $('bandeauTexte').textContent = nomSaison(vue) + ' : archivée, en lecture seule.';
+  $('bandeauOk').textContent = act ? 'Revenir à la saison en cours' : 'Créer la nouvelle saison';
+  $('bandeauOk').onclick = () => act ? voirSaison(act) : ouvrirNouvelle();
+  if (!$('dSaisons').open) return;
+  $('saListe').replaceChildren(...saisons().map(s => el('li', { className: 'equipe' },
+    el('b', { textContent: nomSaison(s.i) + (s.close ? '' : ' (en cours)') }),
+    el('small', { textContent: contenuSaison(s.i) }), el('small', { textContent: bilanSaison(s.i) + (s.close ? ' Clôturée le ' + new Date(s.close).toLocaleDateString('fr-FR') + '.' : '') }),
+    el('div', { style: 'display:flex;flex-wrap:wrap;gap:0 18px' },
+      ...[[s.i === vue ? 'Affichée' : 'Afficher', () => { voirSaison(s.i); $('dSaisons').close(); }, s.i === vue], ['Renommer', () => renommerSaison(s.i)], ...(s.close && !act ? [['Rouvrir', () => { sauverTout({ [`saisons/${s.i}/close`]: null }, true); voirSaison(s.i); toast('Saison rouverte.'); }]] : [])]
+        .map(([t, f, off]) => el('button', { textContent: t, onclick: f, disabled: !!off, style: 'padding:0;font-weight:700;color:var(' + (off ? '--soft' : '--go') + ')' }))))));
+  $('saClore').hidden = !act; $('saNouvelle').hidden = !!act;
+  $('saAide').textContent = act ? 'Pour démarrer une nouvelle saison, clôture d\'abord celle en cours.' : 'Aucune saison en cours. Tu peux rouvrir une saison archivée tant que la nouvelle n\'est pas créée.';
+}
+let saisonModif = null;
+function renommerSaison(s) { saisonModif = s; $('nsNom').value = nomSaison(s); montrer($('dNomSaison')); }
+$('fNomSaison').onsubmit = e => { e.preventDefault(); const n = $('nsNom').value.trim(); if (!n) return; sauverTout({ [`saisons/${saisonModif}/nom`]: n }, true); $('dNomSaison').close(); };
+$('saison').onclick = () => { montrer($('dSaisons')); dessinerSaisons(); $('dSaisons').scrollTop = 0; };
+$('saClore').onclick = () => {
+  const s = saisonActive(); if (!s) return;
+  const n = matchs(s).filter(m => m.avenir).length;
+  $('clTitre').textContent = 'Clôturer ' + nomSaison(s); $('clBilan').textContent = contenuSaison(s) + '. ' + bilanSaison(s);
+  $('clAlerte').hidden = !n; $('clAlerte').textContent = 'Attention : ' + pluriel(n, 'match') + (n > 1 ? " n'ont" : " n'a") + ' pas encore de score.';
+  montrer($('dClore'));
+};
+$('clOk').onclick = () => {
+  const s = saisonActive(); if (!s) return $('dClore').close();
+  // On fige l'effectif et le nom avec la clôture, en un seul envoi.
+  const m = { [`saisons/${s}/nom`]: nomSaison(s), [`saisons/${s}/close`]: Date.now() };
+  for (const [j] of joueurs(s)) m[`saisons/${s}/joueurs/${j}`] = true;
+  sauverTout(m, true); voirSaison(s); ouvrirNouvelle(); $('dClore').close(); if ($('dSaisons').open) $('dSaisons').close(); toast('Saison archivée.');
+};
+function ouvrirNouvelle() {
+  const prec = saisons().filter(s => s.close).sort((a, b) => b.close - a.close)[0]?.i, buts = {};
+  const nom = prec ? nomSaison(prec) : '', suite = nom.replace(/\d{4}/g, a => +a + 1), a = +jour().slice(0, 4);
+  $('noNom').value = suite !== nom ? suite : `Saison ${a}-${a + 1}`;
+  const js = prec ? joueurs(prec) : []; if (prec) matchs(prec).forEach(m => m.liste.forEach(([, j]) => buts[j] = (buts[j] || 0) + 1));
+  $('noBloc').hidden = !js.length; $('noAide').textContent = `Depuis ${nom}. Leurs compteurs repartent à zéro.`;
+  $('noJoueurs').replaceChildren(...js.sort((x, y) => (buts[y[0]] || 0) - (buts[x[0]] || 0) || alpha(x, y)).map(([j, n]) => el('li', {}, el('label', { className: 'coche' },
+    el('input', { type: 'checkbox', checked: true, value: j }), el('span', { textContent: n }), el('small', { textContent: pluriel(buts[j] || 0, 'but') })))));
+  montrer($('dNouvelle')); $('dNouvelle').scrollTop = 0;
+}
+const cocher = v => $('noJoueurs').querySelectorAll('input').forEach(i => i.checked = v);
+$('noTout').onclick = () => cocher(true); $('noRien').onclick = () => cocher(false);
+$('saNouvelle').onclick = () => { ouvrirNouvelle(); $('dSaisons').close(); };
+$('fSaison').onsubmit = e => {
+  e.preventDefault(); const nom = $('noNom').value.trim(); if (!nom) return;
+  if (saisonActive()) { $('dNouvelle').close(); voirSaison(saisonActive()); toast('Une saison est déjà en cours.'); return; }
+  const s = id(), m = { [`saisons/${s}/nom`]: nom, [`saisons/${s}/debut`]: Date.now() };
+  $('noJoueurs').querySelectorAll('input:checked').forEach(i => m[`saisons/${s}/joueurs/${i.value}`] = true);
+  sauverTout(m, true); voirSaison(s); $('dNouvelle').close(); toast(nom + ' créée. Ajoute tes championnats et tes coupes.');
+};
+
+/* ---------- Agenda du téléphone ---------- */
+let agComp = null;
+const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const android = /Android/.test(navigator.userAgent);
+const matchsAgenda = () => matchs().filter(m => m.date && (!agComp || m.comp === agComp) && ($('agPasses').checked || (m.date >= jour() && !m.off))).sort((a, b) => ordre(a).localeCompare(ordre(b)));
+function evenement(m) {
+  const nous = etat.nom || 'Nous', brut = m.date.replace(/-/g, ''), t = new Date(m.date + 'T' + (m.heure || '00:00') + ':00Z');
+  const fin = new Date(+t + (m.heure ? 90 * 6e4 : 864e5)).toISOString().replace(/[-:]/g, '');
+  return { titre: nous + ' - ' + m.adv, heure: !!m.heure,
+    debut: m.heure ? brut + 'T' + m.heure.replace(':', '') + '00' : brut, fin: m.heure ? fin.slice(0, 15) : fin.slice(0, 8), lieu: lisible(m),
+    notes: [nomComp(m), m.fs?.j ? 'Journée ' + m.fs.j : '', boutonMaps(m).href].filter(Boolean).join('\n') };
+}
+function lienGoogle(m) {
+  const e = evenement(m);
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: e.titre, dates: e.debut + '/' + e.fin, ctz: 'Europe/Paris', location: e.lieu, details: e.notes });
+}
+function fichierAgenda(ms) {
+  const ech = s => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n'), octets = new TextEncoder();
+  // Le format impose des lignes de 75 octets maximum.
+  const plier = l => { let out = '', n = 0; for (const c of l) { const k = octets.encode(c).length; if (n + k > 73) { out += '\r\n '; n = 1; } out += c; n += k; } return out; };
+  const now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', seq = Math.floor(Date.now() / 6e4);
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Scores et buteurs//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VTIMEZONE', 'TZID:Europe/Paris', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
+    'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD', 'END:VTIMEZONE',
+    ...ms.flatMap(m => { const e = evenement(m), z = e.heure ? ';TZID=Europe/Paris:' : ';VALUE=DATE:';
+      // Identifiant fixe par match : rajouter le fichier après un report met l'événement à jour.
+      return ['BEGIN:VEVENT', 'UID:' + m.i + '@scores-et-buteurs', 'DTSTAMP:' + now, 'SEQUENCE:' + seq, 'DTSTART' + z + e.debut, 'DTEND' + z + e.fin, 'SUMMARY:' + ech(e.titre), ...(e.lieu ? ['LOCATION:' + ech(e.lieu)] : []), 'DESCRIPTION:' + ech(e.notes), 'END:VEVENT']; }),
+    'END:VCALENDAR', ''].map(plier).join('\r\n');
+}
+function dessinerAgenda() {
+  const ms = matchsAgenda(), n = ms.length, sans = ms.filter(m => !m.heure).length;
+  $('agInfo').textContent = (agComp ? etat.competitions?.[agComp]?.nom + '. ' : '') + (n ? 'Avec la date, l\'heure, le stade et le lien Maps.' + (sans ? ` ${sans} sans horaire : ajouté${sans > 1 ? 's' : ''} sur la journée entière.` : '') : 'Aucun match avec une date à ajouter.');
+  $('agOk').textContent = n ? `Ajouter ${n} match${n > 1 ? 's' : ''}` : 'Aucun match à ajouter'; $('agOk').disabled = !n;
+  $('agAide').textContent = (iOS ? 'Ton iPhone propose ensuite « Tout ajouter ».' : android ? 'Ouvre ensuite le fichier téléchargé avec ton application Agenda. Si elle ne le prend pas, ajoute les matchs un par un ci-dessous.' : 'Ouvre ensuite le fichier téléchargé, ou importe-le dans Google Agenda : Paramètres, puis Importer.') + ' Si un match est reporté, refais cette action pour mettre ton agenda à jour.';
+  $('agUn').hidden = !n;
+  $('agListe').replaceChildren(...ms.map(m => el('li', { className: 'equipe' }, el('small', { textContent: quand(m) }), lien(lienGoogle(m), m.adv))));
+}
+function ouvrirAgenda(ci) { agComp = ci; $('agPasses').checked = false; $('agUn').open = android; dessinerAgenda(); montrer($('dAgenda')); $('dAgenda').scrollTop = 0; }
+$('agTous').onclick = () => ouvrirAgenda(null);
+$('agPasses').onchange = dessinerAgenda;
+$('agOk').onclick = () => {
+  const url = URL.createObjectURL(new Blob([fichierAgenda(matchsAgenda())], { type: 'text/calendar;charset=utf-8' }));
+  // Safari sur iPhone ouvre directement la fenêtre d'ajout si le fichier n'est pas en téléchargement forcé.
+  const a = el('a', { href: url }); if (!iOS) a.download = 'matchs.ics';
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 6e4);
+};
+
+/* ---------- Import FSGT ---------- */
+const RELAIS = window.RELAIS_URL || '';
+const cle = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const pageFsgt = g => 'https://www.footfsgtidf.org/calendriers.php?g=' + encodeURIComponent(g) + '#bas';
+const groupeFsgt = s => s.match(/footfsgtidf\.org\/calendriers(?:imp)?\.php\?(?:[^#\s]*&)?g=(\d{1,7})/i)?.[1] || null;
+const lireClassement = c => { try { return JSON.parse(c.classement || '[]'); } catch { return []; } };
+let enCours = false;
+
+async function telecharger(g) {
+  if (!RELAIS) throw Error("La lecture automatique n'est pas encore activée.");
+  let o; try { o = await (await fetch(RELAIS + '?g=' + g, { signal: AbortSignal.timeout(45000) })).json(); } catch { throw Error('Le site FSGT ne répond pas pour le moment.'); }
+  if (!o.html) throw Error('Le site FSGT ne répond pas pour le moment.');
+  return lirePage(o.html);
+}
+// Lit le calendrier et le classement, depuis le relais comme depuis une page collée.
+function lirePage(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'), txt = e => (e?.textContent || '').replace(/\s+/g, ' ').trim();
+  const page = { titre: '', matchs: [], classement: [] }; let j = 0;
+  for (const tr of doc.querySelectorAll('tr')) {
+    if (tr.querySelector('table')) continue;
+    const c = [...tr.cells], t = c.map(txt), jn = t.join(' ').match(/JOURN[EÉ]E\s*N?\s*°?\s*(\d+)/i);
+    const imp = t.findIndex(x => /version imprimable/i.test(x)); if (imp > 0) page.titre = t[imp - 1];
+    if (jn) { j = +jn[1]; continue; }
+    const s = t.indexOf('/');
+    if (s >= 2 && t.length > s + 1 && t[s - 1] && t[s + 1]) {
+      const d = t.slice(0, s).join(' ').match(/(\d\d)\/(\d\d)\/(\d{4})/), info = t.slice(s + 2).join(' ').trim();
+      const sc = info.match(/^(\d+)\s*[A-Z]*\s*-\s*(\d+)\s*[A-Z]*$/i), h = info.match(/(\d{1,2})\s*h\s*(\d{2})?/i);
+      const ok = sc || /^exempt$/i.test(info);
+      page.matchs.push({ j, a: t[s - 1], b: t[s + 1], date: d ? `${d[3]}-${d[2]}-${d[1]}` : '', score: sc ? [+sc[1], +sc[2]] : null,
+        heure: !ok && h ? h[1].padStart(2, '0') + ':' + (h[2] || '00') : '',
+        terrain: ok ? '' : info.replace(/\s*[-–—]?\s*\d{1,2}\s*h\s*(\d{2})?\s*/i, '|').replace(/\|\s*[-–—]?\s*/, ', ').replace(/[,\s]+$/, '').slice(0, 80),
+        stade: ok ? '' : c[s + 2]?.querySelector('a[href*="annuaire.php"]')?.getAttribute('href').match(/[?&]e=(\d+)/)?.[1] || '' });
+    } else if (t.length >= 12 && /^\d+$/.test(t[0]) && t[1] && t.slice(2, 11).every(x => /^[+-]?\d+$/.test(x)))
+      page.classement.push({ nom: t[1].slice(0, 40), pts: +t[2], j: +t[3], g: +t[4], n: +t[5], p: +t[6], f: +t[7], diff: t[11] });
+  }
+  if (!page.matchs.length) throw Error("Je ne trouve pas de calendrier dans cette page. Vérifie le lien, ou copie bien toute la page.");
+  page.equipes = [...new Set(page.matchs.flatMap(m => [m.a, m.b]))].filter(n => !/^exempt$/i.test(n)).sort();
+  return page;
+}
+// Met à jour la compétition. Seul ce qui a changé côté FSGT est modifié : une correction
+// faite à la main (adresse, heure…) et les buteurs notés sont conservés.
+function importer(ci, page, g, equipe, extra = {}) {
+  const sa = etat.competitions?.[ci] ? saisonDe(etat.competitions[ci]) : saisonDe(extra);
+  if (archivee(sa)) return;
+  const nous = cle(equipe), base = 'competitions/' + ci, m = {}, vus = {}, poserSi = (k, v) => { m[k] = v; };
+  const eqs = { ...(etat.competitions?.[ci]?.equipes || {}) };
+  for (const n of page.equipes) if (cle(n) !== nous && !Object.values(eqs).some(e => cle(e?.nom) === cle(n))) { eqs['f-' + cle(n)] = { nom: n.slice(0, 40) }; poserSi(`${base}/equipes/f-${cle(n)}/nom`, n.slice(0, 40)); }
+  for (const x of page.matchs) {
+    const premier = cle(x.a) === nous; if (!premier && cle(x.b) !== nous) continue;
+    const adv = (premier ? x.b : x.a).slice(0, 40); if (/^exempt$/i.test(adv)) continue;
+    let k = `${g}-j${x.j}` + (sa === 'base' ? '' : '-' + sa); vus[k] = (vus[k] || 0) + 1; if (vus[k] > 1) k += '-' + vus[k];
+    const eq = Object.entries(eqs).find(([, e]) => cle(e?.nom) === cle(adv))[0], tous = Object.entries(etat.matchs || {}).filter(([, o]) => saisonDe(o) === sa);
+    const [i, v] = tous.find(([, o]) => o?.fs?.k === k) || tous.find(([, o]) => o && !o.fs && o.comp === ci && o.eq === eq && o.date === x.date) || ['f' + k, null];
+    const p = 'matchs/' + i + '/', src = v?.fs || {};
+    const neuf = { k, j: x.j, date: x.date };
+    // Le site remplace le stade par le score une fois le match joué : on garde alors le stade connu.
+    if (x.terrain) Object.assign(neuf, { terrain: x.terrain, heure: x.heure, stade: x.stade });
+    if (x.score) Object.assign(neuf, { p: x.score[premier ? 0 : 1], c: x.score[premier ? 1 : 0] });
+    if (!v) { m['matchs/' + i] = { adv, date: x.date, contre: 0, heure: neuf.heure || '', terrain: neuf.terrain || '', adresse: '', comp: ci, eq, fs: neuf, ...dansSaison(sa) }; continue; }
+    for (const ch of ['date', 'heure', 'terrain']) if (neuf[ch] !== undefined && neuf[ch] !== src[ch] && neuf[ch] !== v[ch]) m[p + ch] = neuf[ch];
+    for (const ch in neuf) if (neuf[ch] !== src[ch]) m[p + 'fs/' + ch] = neuf[ch];
+    if (!x.score && typeof src.p === 'number') m[p + 'fs/p'] = m[p + 'fs/c'] = null;
+    if (v.comp !== ci) m[p + 'comp'] = ci; if (v.eq !== eq) m[p + 'eq'] = eq;
+  }
+  const cl = JSON.stringify(page.classement); if (page.classement.length && cl !== etat.competitions?.[ci]?.classement) m[base + '/classement'] = cl;
+  m[base + '/maj'] = Date.now(); m[base + '/fsgt'] = { g, equipe };
+  for (const k in extra) m[base + '/' + k] = extra[k];
+  if (!etat.nom) m.nom = equipe;
+  sauverTout(m, true);
+}
+async function actualiser(ci, manuel) {
+  if (enCours) return; const c = etat.competitions?.[ci]; if (!c?.fsgt) return;
+  enCours = true; dessiner(); let erreur = '';
+  try {
+    const page = await telecharger(c.fsgt.g);
+    if (!page.equipes.some(n => cle(n) === cle(c.fsgt.equipe))) throw Error("Notre équipe n'apparaît plus sur cette page FSGT.");
+    if (etat.competitions?.[ci]) importer(ci, page, c.fsgt.g, c.fsgt.equipe);
+    if (manuel) toast('Championnat à jour.');
+  } catch (e) { erreur = e.message; }
+  enCours = false; dessiner();
+  if (erreur && manuel) { editerComp(ci, 'championnat'); proposerColler(erreur); }
+}
+// À l'ouverture de l'appli, on relit la page si la dernière lecture date de plus de 12 h.
+let verifie = false;
+function verifierFsgt() {
+  if (verifie || !RELAIS || !charge || !enLigne) return; verifie = true;
+  setTimeout(async () => { const s = saisonActive(); if (s) for (const [i, c] of comps(s)) if (c.fsgt && Date.now() - (c.maj || 0) > 432e5) await actualiser(i, false); }, 0);
+}
+let pageLue = null;
+function proposerColler(message) {
+  $('fcErreur').textContent = message + ' Tu peux copier-coller la page à la place.'; $('fcErreur').hidden = false;
+  $('fcOuvrir').href = pageFsgt(groupeFsgt($('fcLien').value) || ''); $('fcColler').hidden = false;
+}
+$('fcZone').onpaste = e => {
+  e.preventDefault(); const html = e.clipboardData.getData('text/html');
+  try { if (!html) throw Error('Copie la page entière depuis le navigateur, pas seulement son texte.'); pageLue = lirePage(html); $('fcZone').textContent = `Page lue : ${pageLue.matchs.length} matchs trouvés.`; $('fcErreur').hidden = true; $('fComp').requestSubmit(); }
+  catch (x) { $('fcErreur').textContent = x.message; $('fcErreur').hidden = false; }
+};
+$('fcZone').oninput = () => { $('fcZone').textContent = ''; };
+$('fcLien').oninput = () => { pageLue = null; };
+
+function editerComp(ci, type) {
+  pageLue = null; $('fcErreur').hidden = $('fcChoix').hidden = $('fcColler').hidden = true; $('fcZone').textContent = '';
+  const f = ci && etat.competitions[ci].fsgt;
+  $('fcFsgt').hidden = type === 'coupe'; $('fcLien').value = f ? pageFsgt(f.g) : ''; $('fcEquipe').value = f ? f.equipe : etat.nom || '';
+  $('fcNomTexte').textContent = type === 'coupe' ? 'Nom' : 'Nom (facultatif avec un lien FSGT)';
+  compModif = { ci, type }; const c = ci ? etat.competitions[ci] : {};
+  $('fcTitre').textContent = (ci ? 'Modifier ' : type === 'coupe' ? 'Nouvelle ' : 'Nouveau ') + (ci ? 'la compétition' : type);
+  $('fcNom').value = c.nom || ''; $('fcCoupe').hidden = type !== 'coupe';
+  options('fcPrelim', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), n ? n + (n > 1 ? ' tours' : ' tour') : 'Aucun']), String(c.prelim || 0));
+  options('fcDebut', [64, 32, 16, 8, 4, 2, 1].map(n => [String(n), FINALE[n]]), c.debut || '8');
+  montrer($('dFormComp')); $('fcNom').focus();
+}
+function changerMois(n) { const [a, m] = mois.split('-').map(Number), d = new Date(a, m - 1 + n, 1); mois = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); dessiner(); }
+
+const choixComps = () => [['', 'Amical (sans compétition)'], ...comps().map(([i, c]) => [i, c.nom])];
+function options(s, liste, v) {
+  const cle = JSON.stringify(liste);
+  if ($(s).dataset.cle !== cle) { $(s).dataset.cle = cle; $(s).replaceChildren(...liste.map(([k, t]) => el('option', { value: k, textContent: t }))); }
+  $(s).value = v ?? '';
+}
+let compOuverte = null, compModif = null, terrainModif = null;
+function dessinerComps(ms) {
+  const cs = comps();
+  $('compets').replaceChildren(...cs.map(([i, c]) => {
+    const siens = ms.filter(m => m.comp === i), joues = siens.filter(m => !m.avenir);
+    return el('li', {}, el('button', { className: 'prochain', onclick: () => { compOuverte = i; dessiner(); montrer($('dComp')); $('dComp').scrollTop = 0; } },
+      el('b', { textContent: c.nom }), el('small', { textContent: c.type === 'coupe' ? 'Coupe, ' + etapeCoupe(i, c, ms) : `Championnat, ${Object.keys(c.equipes || {}).length} adversaires, matchs joués : ${joues.length} sur ${siens.length}` })));
+  }));
+  if (!cs.length) $('compets').append(el('li', {}, el('p', { className: 'vide', textContent: 'Aucune compétition. Crée un championnat ou une coupe.' })));
+  if (!compOuverte) return;
+  const c = etat.competitions?.[compOuverte];
+  if (!c) { $('dComp').close(); return; }
+  $('cTitre').textContent = c.nom;
+  $('fEquipe').hidden = c.type === 'coupe';
+  const siens = ms.filter(m => m.comp === compOuverte).reverse();
+  $('cCorps').replaceChildren(...(c.type === 'coupe' ? vueCoupe(compOuverte, c, siens) : vueChampionnat(compOuverte, c, siens)));
+}
+function vueChampionnat(ci, c, ms) {
+  const n = { V: 0, N: 0, D: 0 }; let p = 0, k = 0;
+  ms.filter(m => !m.avenir).forEach(m => { n[m.res]++; p += m.pour; k += m.contre; });
+  const eqs = Object.entries(c.equipes || {}).filter(([, e]) => e?.nom).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'));
+  const tab = lireClassement(c), moi = tab.findIndex(l => cle(l.nom) === cle(c.fsgt?.equipe || ''));
+  const resume = el('p', { className: 'resume' }, el('b', { textContent: moi >= 0 ? `${moi + 1}${moi ? 'e' : 'er'}, ${tab[moi].pts} pts` : n.V * 3 + n.N * 2 + n.D + ' pts' }),
+    `${n.V} V, ${n.N} N, ${n.D} D. Buts : ${p} marqués, ${k} encaissés.` + (moi >= 0 ? '' : ' Barème FSGT : victoire 3, nul 2, défaite 1.'));
+  const fsgt = c.fsgt ? [el('div', { className: 'actions' },
+    el('span', { className: 'note', textContent: c.maj ? 'FSGT, mis à jour le ' + new Date(c.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '' }),
+    el('button', { textContent: enCours ? 'Lecture…' : 'Actualiser', disabled: enCours, onclick: () => actualiser(ci, true) }), lien(pageFsgt(c.fsgt.g), 'Voir sur FSGT'))] : [];
+  if (tab.length) fsgt.push(el('table', { className: 'classement' },
+    el('tr', {}, ...['', 'Équipe', 'Pts', 'J', 'G', 'N', 'P', 'F', 'Diff'].map((t, x) => el('th', { textContent: t, title: ['', '', 'Points', 'Joués', 'Gagnés', 'Nuls', 'Perdus', 'Forfaits', 'Différence de buts'][x] }))),
+    ...tab.map((l, x) => el('tr', { className: x === moi ? 'nous' : '' }, ...[x + 1, l.nom, l.pts, l.j, l.g, l.n, l.p, l.f, l.diff].map(v => el('td', { textContent: v }))))));
+  const liste = el('ul', { className: 'list' }, ...eqs.map(([ei, e]) => el('li', { className: 'equipe' },
+    el('b', { textContent: e.nom }), el('small', { textContent: lisible(e) }),
+    ...ms.filter(m => m.eq === ei).map(m => el('button', { className: 'prochain', onclick: () => ouvrir(m.i) },
+      el('small', { textContent: quand(m) + (m.terrain ? ', ' + m.terrain : '') }),
+      el('b', { className: m.avenir ? '' : m.res, textContent: m.avenir ? attenteTexte(m) : m.pour + ' – ' + m.contre }))),
+    el('div', { className: 'actions' }, el('button', { textContent: '+ Prévoir un match', onclick: () => nouveauMatch('', { comp: ci, adv: e.nom }) }), boutonMaps(e, 'Maps'), el('button', { className: 'petit', textContent: 'Modifier', ariaLabel: 'Modifier ' + e.nom, onclick: () => editerTerrain(ei) })))));
+  if (!eqs.length) liste.append(el('li', {}, el('p', { className: 'vide', textContent: 'Ajoute les équipes adverses ci-dessous.' })));
+  const agenda = !archivee(saisonVue()) && ms.some(m => m.date >= jour() && !m.off) ? [el('button', { className: 'go', textContent: 'Ajouter les matchs à mon agenda', style: 'width:100%;margin-bottom:14px', onclick: () => ouvrirAgenda(ci) })] : [];
+  return [resume, ...agenda, ...fsgt, liste];
+}
+function etapeCoupe(ci, c, ms) {
+  let etape = 'pas encore commencée';
+  for (const t of tours(c)) {
+    const m = ms.find(m => m.comp === ci && m.tour === t); if (!m) continue;
+    const p = passe(m), nt = nomTour(t).toLowerCase();
+    if (p === false) return 'éliminés en ' + nt;
+    etape = p ? (t === '1' ? 'vainqueurs !' : 'qualifiés après : ' + nt) : 'en cours : ' + nt;
+  }
+  return etape;
+}
+function vueCoupe(ci, c, ms) {
+  let vivant = true, propose = false;
+  return [el('ol', { className: 'tours' }, ...tours(c).map(t => {
+    const liste = ms.filter(m => m.tour === t), m = liste.at(-1), p = m ? passe(m) : null;
+    let texte = '', cls = '';
+    if (m) { texte = m.avenir ? 'À venir' : p === null ? 'Tirs au but à préciser' : p ? (t === '1' ? 'Vainqueurs !' : 'Qualifiés') : 'Éliminés'; cls = p ? 'ok' : ''; }
+    else cls = 'loin';
+    const bloc = el('div', { className: 'tour' }, el('div', { className: 'th' }, el('span', { textContent: nomTour(t) }), el('span', { className: p === null ? '' : p ? 'V' : 'D', textContent: texte })));
+    liste.forEach(x => { const q = passe(x), s = v => x.avenir ? '' : String(v);
+      bloc.append(el('button', { className: 'duel', onclick: () => ouvrir(x.i) },
+        el('span', { className: q === null ? '' : q ? 'gagne' : 'perd' }, etat.nom || 'Nous', el('b', { textContent: s(x.pour) })),
+        el('span', { className: q === null ? '' : q ? 'perd' : 'gagne' }, x.adv, el('b', { textContent: s(x.contre) })),
+        el('small', { textContent: quand(x) + (x.terrain ? ', ' + x.terrain : '') + (x.res === 'N' && q !== null ? ', tirs au but' : '') })), boutonMaps(x)); });
+    if (!m) {
+      if (vivant && !propose) { propose = true; bloc.append(el('div', { className: 'actions' }, el('button', { textContent: "+ Saisir l'adversaire", onclick: () => nouveauMatch('', { comp: ci, tour: t }) }))); }
+      else bloc.append(el('small', { textContent: vivant ? 'Si on se qualifie' : 'Parcours terminé' }));
+    }
+    if (p === false) vivant = false;
+    return el('li', { className: cls }, bloc);
+  }))];
+}
+
+let minuteur;
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(minuteur); minuteur = setTimeout(() => $('toast').hidden = true, 3500); }
+
+/* ---------- Actions ---------- */
+// Le bouton « retour » du téléphone ferme la fenêtre au lieu de quitter la page.
+const pile = [];
+if (history.state) history.replaceState(null, '');
+function montrer(d) { if (d.open) return; d.showModal(); pile.push(d); history.pushState({ fen: pile.length }, ''); }
+addEventListener('popstate', () => { while (pile.length > (history.state?.fen || 0)) pile.pop().close(); });
+document.querySelectorAll('dialog').forEach(d => {
+  d.addEventListener('close', () => {
+    if (d.id === 'dMatch') ouvert = null; if (d.id === 'dJour') jourOuvert = null; if (d.id === 'dComp') compOuverte = null;
+    if (pile.includes(d)) { pile.splice(pile.indexOf(d), 1); if ((history.state?.fen || 0) > pile.length) history.back(); }
+  });
+  d.addEventListener('click', e => { if (e.target === d && d.id === 'dMatch') { const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) d.close(); } });
+});
+document.querySelectorAll('[data-fermer]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+function ouvrir(i) { ouvert = i; $('dMatch').querySelector('details').open = false; $('buteurNom').value = ''; dessiner(); montrer($('dMatch')); $('dMatch').scrollTop = 0; }
+function marquer(j) { sauver(`matchs/${ouvert}/buts/${id()}`, j); toast('But ajouté : ' + nomDe(j)); }
+function joueurNomme(nom) {
+  const deja = joueurs().find(([, n]) => n.toLowerCase() === nom.toLowerCase());
+  if (deja) return deja[0];
+  // Un joueur d'une saison passée garde son identifiant s'il revient.
+  const s = saisonVue(), ancien = Object.entries(etat.joueurs || {}).find(([, n]) => n.toLowerCase() === nom.toLowerCase());
+  const j = ancien ? ancien[0] : id(); sauverTout({ ...(ancien ? {} : { ['joueurs/' + j]: nom }), ...(s === 'base' ? {} : { [`saisons/${s}/joueurs/${j}`]: true }) }); return j;
+}
+function modifierJoueur(j, nom, n) {
+  const v = prompt(n ? 'Nouveau nom du joueur :' : 'Nouveau nom du joueur (laisse vide pour le supprimer) :', nom);
+  if (v === null) return;
+  const t = v.trim().slice(0, 40);
+  if (t && t !== nom) sauver('joueurs/' + j, t);
+  else if (!t && n) toast('Impossible de supprimer un joueur qui a des buts.');
+  else if (!t && confirm(`Retirer ${nom} de l'effectif de cette saison ?`)) {
+    const s = saisonVue(), ailleurs = Object.values(etat.matchs || {}).some(m => Object.values(m?.buts || {}).includes(j)) || Object.entries(etat.saisons || {}).some(([i, x]) => i !== s && x?.joueurs?.[j]);
+    sauverTout({ ...(ailleurs ? {} : { ['joueurs/' + j]: null }), ...(s === 'base' ? {} : { [`saisons/${s}/joueurs/${j}`]: null }) });
+  }
+}
+
+$('nouveau').onclick = () => nouveauMatch(jour());
+$('jAjout').onclick = () => { nouveauMatch(jourOuvert); $('dJour').close(); };
+$('mPrec').onclick = () => changerMois(-1); $('mSuiv').onclick = () => changerMois(1);
+$('nComp').onchange = () => majFormulaire(); $('nAdv').onchange = proposerTerrain;
+$('ajChamp').onclick = () => { if (!$('nouveau').hidden) editerComp(null, 'championnat'); };
+$('ajCoupe').onclick = () => { if (!$('nouveau').hidden) editerComp(null, 'coupe'); };
+$('cModif').onclick = () => editerComp(compOuverte, etat.competitions[compOuverte].type);
+$('cSuppr').onclick = () => { if (!confirm('Supprimer cette compétition et sa liste d\'équipes ? Les matchs restent dans la liste des matchs.')) return; const i = compOuverte; $('dComp').close(); compOuverte = null; sauver('competitions/' + i, null); };
+$('fComp').onsubmit = async e => {
+  e.preventDefault(); if (enCours) return;
+  const { ci, type } = compModif, i = ci || id(), base = 'competitions/' + i, lienSaisi = type === 'coupe' ? '' : $('fcLien').value.trim();
+  const erreur = t => { $('fcErreur').textContent = t; $('fcErreur').hidden = false; };
+  let nom = $('fcNom').value.trim(), equipe = $('fcEquipe').value.trim(), g = null;
+  $('fcErreur').hidden = $('fcChoix').hidden = true;
+  if (lienSaisi) {
+    g = groupeFsgt(lienSaisi); if (!g) return erreur('Ce lien ne ressemble pas à une page calendrier FSGT (footfsgtidf.org/calendriers.php?g=…).');
+    if (!pageLue) {
+      enCours = true; $('fcOk').textContent = 'Lecture de la page FSGT…';
+      try { pageLue = await telecharger(g); } catch (x) { proposerColler(x.message); }
+      enCours = false; $('fcOk').textContent = 'Enregistrer';
+      if (!pageLue || !$('dFormComp').open) return;
+    }
+    const vraie = pageLue.equipes.find(n => cle(n) === cle(equipe));
+    if (!vraie) {
+      erreur(equipe ? `« ${equipe} » n'est pas dans ce groupe. Touche le nom de notre équipe :` : 'Touche le nom de notre équipe :');
+      $('fcChoix').replaceChildren(...pageLue.equipes.map(n => el('button', { type: 'button', textContent: n, onclick: () => { $('fcEquipe').value = n; $('fComp').requestSubmit(); } })));
+      $('fcChoix').hidden = false; return;
+    }
+    equipe = vraie; nom ||= (pageLue.titre || 'Championnat FSGT').slice(0, 60);
+  }
+  if (!nom) { $('fcNom').focus(); toast('Donne un nom à la compétition.'); return; }
+  const plus = type === 'coupe' ? { prelim: +$('fcPrelim').value, debut: $('fcDebut').value } : {};
+  if (g) importer(i, pageLue, g, equipe, { nom, type, ...(ci ? {} : dansSaison(saisonVue())) });
+  else if (ci) {
+    for (const [k, v] of Object.entries({ nom, ...plus })) if (etat.competitions[ci]?.[k] !== v) sauver(base + '/' + k, v);
+    if (etat.competitions[ci]?.fsgt) sauverTout({ [base + '/fsgt']: null, [base + '/classement']: null, [base + '/maj']: null });
+  } else sauver(base, { nom, type, ...plus, ...dansSaison(saisonVue()) });
+  if (!ci) { compOuverte = i; dessiner(); montrer($('dComp')); }
+  $('dFormComp').close(); if (g) toast('Championnat importé depuis le site FSGT.');
+};
+$('fEquipe').onsubmit = e => { e.preventDefault(); const n = $('equipeNom').value.trim(); if (n) { equipeNommee(compOuverte, n); $('equipeNom').value = ''; } };
+$('fTerrain').onsubmit = e => {
+  e.preventDefault(); const terrain = $('teTerrain').value.trim(), adresse = $('teAdresse').value.trim(), nom = $('teNom').value.trim();
+  if (!nom) return;
+  sauver(`competitions/${compOuverte}/equipes/${terrainModif}`, { nom, terrain, adresse });
+  $('dTerrain').close();
+};
+$('teSuppr').onclick = () => {
+  if (matchs().some(m => m.comp === compOuverte && m.eq === terrainModif)) return toast("Supprime d'abord les matchs contre cette équipe.");
+  if (confirm('Supprimer cette équipe ?')) { sauver(`competitions/${compOuverte}/equipes/${terrainModif}`, null); $('dTerrain').close(); }
+};
+$('mQualif').onclick = e => { if (e.target.dataset.q) sauver(`matchs/${ouvert}/qualif`, e.target.dataset.q === '1'); };
+$('mTour').onchange = e => sauver(`matchs/${ouvert}/tour`, e.target.value);
+$('mComp').onchange = e => {
+  const ci = e.target.value, c = etat.competitions?.[ci], m = matchs().find(x => x.i === ouvert), b = `matchs/${ouvert}/`;
+  const tour = c?.type === 'coupe' ? tourLibre(ci, c) : null, eq = c?.type === 'championnat' ? equipeNommee(ci, m.adv) : null;
+  sauver(b + 'adv', m.adv); sauver(b + 'tour', tour); sauver(b + 'eq', eq); sauver(b + 'comp', ci || null);
+};
+for (const [ch, k] of [['mHeure', 'heure'], ['mTerrain', 'terrain'], ['mAdresse', 'adresse']]) $(ch).onchange = e => { if (ouvert) sauver(`matchs/${ouvert}/${k}`, e.target.value.trim()); };
+$('fMatch').onsubmit = e => {
+  e.preventDefault();
+  const adv = $('nAdv').value.trim(); if (!adv) return;
+  const i = id(), comp = $('nComp').value, c = etat.competitions?.[comp], date = $('nDate').value;
+  const terrain = $('nTerrain').value.trim(), adresse = $('nAdresse').value.trim();
+  const m = { adv, date, contre: 0, heure: $('nHeure').value, terrain, adresse, ...dansSaison(saisonVue()) };
+  if (c) m.comp = comp;
+  if (c?.type === 'coupe') m.tour = $('nTour').value;
+  if (c?.type === 'championnat') {
+    m.eq = equipeNommee(comp, adv);
+  }
+  sauver('matchs/' + i, m);
+  if (date && date <= jour()) ouvrir(i); else toast(date ? 'Match ajouté au calendrier.' : 'Match ajouté, date à fixer.');
+  $('dNouveau').close();
+};
+$('mAdv').onchange = e => {
+  const v = e.target.value.trim(); if (!v || !ouvert) return;
+  const m = matchs().find(x => x.i === ouvert);
+  if (m.c?.type === 'championnat') sauver(`matchs/${ouvert}/eq`, equipeNommee(m.comp, v));
+  sauver(`matchs/${ouvert}/adv`, v);
+};
+$('mDate').onchange = e => { if (ouvert) sauver(`matchs/${ouvert}/date`, e.target.value); };
+const contre = d => sauver(`matchs/${ouvert}/contre`, Math.min(99, Math.max(0, (etat.matchs[ouvert].contre || 0) + d)));
+$('plus').onclick = () => contre(1); $('moins').onclick = () => contre(-1);
+$('supprimer').onclick = () => { if (!confirm('Supprimer ce match et ses buts pour toute l\'équipe ?')) return; const i = ouvert; $('dMatch').close(); ouvert = null; sauver('matchs/' + i, null); };
+$('fButeur').onsubmit = e => { e.preventDefault(); const n = $('buteurNom').value.trim(); if (n) { marquer(joueurNomme(n)); $('buteurNom').value = ''; } };
+$('fJoueur').onsubmit = e => { e.preventDefault(); const n = $('joueurNom').value.trim(); if (n) { joueurNomme(n); $('joueurNom').value = ''; } };
+$('nom').onclick = () => { if (!code) return; const v = prompt("Nom de l'équipe :", etat.nom || '')?.trim(); if (v) sauver('nom', v.slice(0, 60)); };
+document.querySelector('nav').onclick = e => {
+  const v = e.target.dataset.vue; if (!v) return;
+  document.body.className = 'vue-' + v;
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b === e.target));
+};
+$('partager').onclick = async () => {
+  const url = location.href;
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: document.title, url }); } catch {} return; }
+  try { await navigator.clipboard.writeText(url); toast("Lien copié. Colle-le dans le groupe de l'équipe."); } catch { prompt('Copie ce lien :', url); }
+};
+
+maj(); ecouter(); envoyer(); verifierFsgt();
+}
+</script>
+</body>
+</html>
