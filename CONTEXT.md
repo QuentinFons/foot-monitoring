@@ -28,7 +28,7 @@ Site : https://quentinfons.github.io/foot-monitoring/
 - **Hébergement :** GitHub Pages, branche `main`. Un push met le site à jour (le cache peut durer une dizaine de minutes).
 - **Base :** Firebase Realtime Database, offre gratuite Spark, appelée en REST sans SDK. Lecture en direct par `EventSource`, écriture par `PUT` et `PATCH`.
 - **Accès :** le code d'équipe est dans l'adresse, après le `#`. Il sert de clé sous `equipes/`, et les règles n'ouvrent que cette clé.
-- **Lien d'un match :** `#<code>/<idMatch>` ouvre un encart avec le match et « Quel joueur es-tu ? » (réponse gardée sur l'appareil, `foot-moi`), puis la fiche, présences dépliées. L'adresse redevient ensuite `#<code>`. Il contient le code secret, comme le lien d'équipe.
+- **Lien d'un match :** `#<code>/<idMatch>` ouvre un encart avec le match et « Quel joueur es-tu ? » (réponse gardée sur l'appareil, `foot-moi` ; choisir son nom note présent, sauf réponse déjà donnée), puis la fiche, présences dépliées. L'adresse redevient ensuite `#<code>`. Il contient le code secret, comme le lien d'équipe.
 - **Hors connexion :** chaque modification passe par une file d'attente en `localStorage`, renvoyée au retour du réseau. L'état affiché est celui du serveur plus la file (`appliquer`, `sauver`, `sauverTout`).
 - **Mode essai :** si `DB_URL` est vide, tout reste dans le navigateur.
 - **Relais FSGT :** nécessaire car un navigateur ne peut pas lire directement un autre site. S'il échoue, l'appli propose de copier-coller la page ; `lirePage` traite les deux cas.

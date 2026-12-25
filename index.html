@@ -79,6 +79,8 @@ dialog::backdrop{background:#000a}
 #qInfos b{display:block;font-size:21px;line-height:1.25;margin-bottom:8px;overflow-wrap:anywhere}
 #qInfos span{display:block;overflow-wrap:anywhere}
 #qInfos small{display:block;margin-top:8px;font-size:14px}
+#toast[popover]{inset:auto auto 86px 50%;margin:0;border:0}
+#dQui .note{margin:0 0 12px}
 #qListe .moi{background:var(--go);color:var(--on-go);font-weight:700}
 #fPresence{margin-bottom:14px}
 #pPartager{width:100%;border:1px solid var(--go);border-radius:10px;min-height:46px;font-weight:700;color:var(--go);margin:0 0 16px}
@@ -283,6 +285,7 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
   <div class="dh"><h2 id="qTitre">Tu viens au match ?</h2><button type="button" id="qPasser">Passer</button></div>
   <div id="qInfos"></div>
   <h3>Quel joueur es-tu ?</h3>
+  <p class="note">Touche ton nom pour te noter présent. Si tu ne viens pas, tu pourras toucher « Absent » juste après.</p>
   <div class="puces" id="qListe"></div>
   <form class="ajout" id="fQui"><input type="text" id="quiNom" maxlength="40" placeholder="Je ne suis pas dans la liste" aria-label="Ton nom, si tu n'es pas dans la liste" autocomplete="off"><button class="go">C'est moi</button></form>
 </dialog>
@@ -339,7 +342,7 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
   </div>
   <details id="agUn"><summary>Google Agenda, match par match</summary><ul class="list" id="agListe"></ul></details>
 </dialog>
-<div id="toast" role="status" hidden></div>
+<div id="toast" role="status" popover="manual" hidden></div>
 
 <script src="config.js"></script>
 <script>
@@ -399,6 +402,11 @@ const moiDabord = l => [...l].sort(([a], [b]) => (b === moi()) - (a === moi()));
 function choisirMoi(j) {
   if (j) ecrire('foot-moi', j);
   const i = quiMatch; ouvrir(i); $('blocPresence').open = true; $('dQui').close();
+  if (!j) return;
+  // Choisir son nom note présent, sauf si une réponse a déjà été donnée.
+  const r = etat.matchs[i].presents?.[j];
+  if (typeof r !== 'boolean') sauver(`matchs/${i}/presents/${j}`, true);
+  toast(r === false ? 'Tu es noté absent. Touche « Présent » si tu viens.' : 'Tu es noté présent. Touche « Absent » si tu ne viens pas.');
 }
 const sauver = (c, v) => ajouter({ c, v });
 const sauverTout = (m, force) => ajouter({ m }, force);
@@ -1114,7 +1122,10 @@ function vueCoupe(ci, c, ms) {
 }
 
 let minuteur;
-function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(minuteur); minuteur = setTimeout(() => $('toast').hidden = true, 3500); }
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(minuteur);
+  // En « popover », le message passe devant la fenêtre ouverte.
+  if ($('toast').showPopover) { if ($('toast').matches(':popover-open')) $('toast').hidePopover(); $('toast').showPopover(); }
+  minuteur = setTimeout(() => $('toast').hidden = true, 3500); }
 
 /* ---------- Actions ---------- */
 // Le bouton « retour » du téléphone ferme la fenêtre au lieu de quitter la page.
