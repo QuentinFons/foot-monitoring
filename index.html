@@ -74,6 +74,12 @@ dialog::backdrop{background:#000a}
 .forme button{width:34px;height:34px;min-height:0;padding:0;border-radius:8px;display:grid;place-items:center;font-size:15px;font-weight:700;border:1px solid currentColor;background:none}.forme [aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}
 #mFormeInfo{min-height:3em;color:var(--ink)}.forme .N{color:var(--draw)}
 #blocPresence{margin:0 0 16px;border:1px solid var(--line);border-radius:14px;padding:0 14px}
+.presence .moi span{font-weight:700}
+#qInfos{background:var(--pitch);color:#fff;border-radius:14px;padding:16px;margin-bottom:18px}
+#qInfos b{display:block;font-size:21px;line-height:1.25;margin-bottom:8px;overflow-wrap:anywhere}
+#qInfos span{display:block;overflow-wrap:anywhere}
+#qInfos small{display:block;margin-top:8px;font-size:14px}
+#qListe .moi{background:var(--go);color:var(--on-go);font-weight:700}
 #fPresence{margin-bottom:14px}
 #pPartager{width:100%;border:1px solid var(--go);border-radius:10px;min-height:46px;font-weight:700;color:var(--go);margin:0 0 16px}
 #blocPresence summary small{display:block;color:var(--soft);font-weight:400;font-size:14px}
@@ -273,6 +279,13 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
     <label>Adresse ou lien Maps<input type="text" id="mAdresse" maxlength="300" autocomplete="off"></label>
   </div><button class="suppr" id="supprimer">Supprimer ce match</button></details>
 </dialog>
+<dialog id="dQui" aria-labelledby="qTitre">
+  <div class="dh"><h2 id="qTitre">Tu viens au match ?</h2><button type="button" id="qPasser">Passer</button></div>
+  <div id="qInfos"></div>
+  <h3>Quel joueur es-tu ?</h3>
+  <div class="puces" id="qListe"></div>
+  <form class="ajout" id="fQui"><input type="text" id="quiNom" maxlength="40" placeholder="Je ne suis pas dans la liste" aria-label="Ton nom, si tu n'es pas dans la liste" autocomplete="off"><button class="go">C'est moi</button></form>
+</dialog>
 <dialog id="dJour" aria-labelledby="jTitre">
   <div class="dh"><h2 id="jTitre"></h2><button data-fermer>Fermer</button></div>
   <ul class="list" id="jListe"></ul>
@@ -369,7 +382,23 @@ function ouvrirCible() {
   if (!m?.adv) { if (charge) { cible = null; toast("Ce match n'existe plus."); } return; }
   cible = null;
   const s = saisonDe(m); saisonChoisie = s === saisonActive() ? null : s;
-  ouvrir(i); $('blocPresence').open = true;
+  // Match à venir : on demande d'abord qui répond. Sinon, la fiche directement.
+  if (!matchs().find(x => x.i === i)?.avenir) { ouvrir(i); $('blocPresence').open = true; return; }
+  quiMatch = i; dessinerQui(); montrer($('dQui')); $('dQui').scrollTop = 0;
+}
+let quiMatch = null;
+const moi = () => lire('foot-moi', null); // joueur choisi sur cet appareil
+function dessinerQui() {
+  if (!quiMatch) return;
+  const m = matchs().find(x => x.i === quiMatch);
+  if (!m) { $('dQui').close(); toast('Ce match a été supprimé.'); return; }
+  $('qInfos').replaceChildren(el('b', { textContent: (etat.nom || 'Nous') + ' - ' + m.adv }), ...[quand(m), lisible(m), nomComp(m)].filter(Boolean).map(t => el('span', { textContent: t })), el('small', { textContent: textePresences(presences(m)) }));
+  $('qListe').replaceChildren(...moiDabord(joueurs()).map(([j, nom]) => el('button', { type: 'button', className: j === moi() ? 'moi' : '', textContent: nom, onclick: () => choisirMoi(j) })));
+}
+const moiDabord = l => [...l].sort(([a], [b]) => (b === moi()) - (a === moi()));
+function choisirMoi(j) {
+  if (j) ecrire('foot-moi', j);
+  const i = quiMatch; ouvrir(i); $('blocPresence').open = true; $('dQui').close();
 }
 const sauver = (c, v) => ajouter({ c, v });
 const sauverTout = (m, force) => ajouter({ m }, force);
@@ -570,7 +599,7 @@ function dessinerPresences(m) {
   const r = presences(m); $('blocPresence').hidden = !m.avenir && !r.oui && !r.non;
   $('pPartager').hidden = !DB || !m.avenir || archivee(saisonDe(m));
   $('pResume').textContent = textePresences(r);
-  $('pListe').replaceChildren(...joueurs(saisonDe(m)).map(([j, nom]) => el('li', {}, el('span', { textContent: nom }), ...[[true, 'oui', 'Présent'], [false, 'non', 'Absent']].map(([v, c, t]) => {
+  $('pListe').replaceChildren(...moiDabord(joueurs(saisonDe(m))).map(([j, nom]) => el('li', { className: j === moi() ? 'moi' : '' }, el('span', { textContent: nom + (j === moi() ? ' (toi)' : '') }), ...[[true, 'oui', 'Présent'], [false, 'non', 'Absent']].map(([v, c, t]) => {
     const deja = m.presents?.[j] === v, b = el('button', { type: 'button', className: c, textContent: t, ariaLabel: nom + ' : ' + t.toLowerCase(), onclick: () => sauver(`matchs/${m.i}/presents/${j}`, deja ? null : v) });
     b.setAttribute('aria-pressed', deja); return b;
   }))));
@@ -607,7 +636,7 @@ function dessinerListe(ms) {
 }
 
 function dessiner() {
-  forcesVues = {};
+  forcesVues = {}; dessinerQui();
   const ms = matchs().sort((a, b) => ordre(b).localeCompare(ordre(a)) || b.i.localeCompare(a.i));
   const b = { V: 0, N: 0, D: 0, P: 0, C: 0 }, total = {}, parType = {}, arch = archivee(saisonVue());
   dessinerSaisons();
@@ -1095,7 +1124,7 @@ function montrer(d) { if (d.open) return; d.showModal(); pile.push(d); history.p
 addEventListener('popstate', () => { while (pile.length > (history.state?.fen || 0)) pile.pop().close(); });
 document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('close', () => {
-    if (d.id === 'dMatch') ouvert = null; if (d.id === 'dJour') jourOuvert = null; if (d.id === 'dComp') compOuverte = null; if (d.id === 'dListe') panneau = null;
+    if (d.id === 'dMatch') ouvert = null; if (d.id === 'dQui') quiMatch = null; if (d.id === 'dJour') jourOuvert = null; if (d.id === 'dComp') compOuverte = null; if (d.id === 'dListe') panneau = null;
     if (pile.includes(d)) { pile.splice(pile.indexOf(d), 1); if ((history.state?.fen || 0) > pile.length) history.back(); }
   });
   d.addEventListener('click', e => { if (e.target === d && d.id === 'dMatch') { const r = d.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) d.close(); } });
@@ -1177,6 +1206,8 @@ $('teSuppr').onclick = () => {
   if (matchs().some(m => m.comp === compOuverte && m.eq === terrainModif)) return toast("Supprime d'abord les matchs contre cette équipe.");
   if (confirm('Supprimer cette équipe ?')) { sauver(`competitions/${compOuverte}/equipes/${terrainModif}`, null); $('dTerrain').close(); }
 };
+$('qPasser').onclick = () => choisirMoi(null);
+$('fQui').onsubmit = e => { e.preventDefault(); const n = $('quiNom').value.trim(); if (!n) return; $('quiNom').value = ''; choisirMoi(joueurNomme(n)); };
 $('fPresence').onsubmit = e => { e.preventDefault(); const n = $('presentNom').value.trim(); if (!n || !ouvert) return; $('presentNom').value = ''; sauver(`matchs/${ouvert}/presents/${joueurNomme(n)}`, true); };
 $('mQualif').onclick = e => { if (e.target.dataset.q) sauver(`matchs/${ouvert}/qualif`, e.target.dataset.q === '1'); };
 $('mTour').onchange = e => sauver(`matchs/${ouvert}/tour`, e.target.value);
