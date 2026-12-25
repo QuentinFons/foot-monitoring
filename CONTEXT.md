@@ -58,14 +58,14 @@ matchs/<id>               adv, date (vide si à fixer), heure, terrain, adresse,
 - **Saison :** un élément sans champ `saison` appartient à la première, appelée `base`. Une seule saison en cours à la fois. Une saison clôturée est en lecture seule ; ce blocage est fait par l'appli, pas par les règles de la base.
 - **Tours de coupe :** `b1`… (brassage, non éliminatoire), `p1`… (préliminaires), puis `64`, `32`, `16`, `8`, `4`, `2`, `1` (finale). `qualif` indique qui passe aux tirs au but.
 - **Import FSGT :** `importer` ne modifie que ce qui a changé côté FSGT, pour garder les corrections manuelles et les buteurs. Le site remplace le stade par le score une fois le match joué : on garde alors le stade connu.
-- **Cotes :** calculées à l'affichage (`cotes`), jamais enregistrées, et seulement pour les matchs à venir. Source : buts marqués et encaissés du classement FSGT (`bp`, `bc` dans `classement`) si les deux équipes y sont, sinon nos résultats de la saison. Cotes sans marge : 1 / probabilité.
+- **Cotes :** calculées à l'affichage (`forces`, `cotes`), jamais enregistrées, et seulement pour les matchs à venir. Source : résultats de tout le groupe FSGT (`h` dans `classement`, voir `classementTexte`) et nos autres matchs. L'attaque et la défense de chaque équipe tiennent compte de la force des adversaires, et les matchs récents pèsent plus. Forfaits exclus. Cotes sans marge : 1 / probabilité.
 - **Barème FSGT :** victoire 3, nul 2, défaite 1, forfait 0.
 
 ## Fonctions de l'appli
 
 - Bilan de la saison ; chaque chiffre et chaque buteur ouvre la liste des matchs concernés
 - Matchs à venir (du plus proche au plus lointain) et matchs joués (tri au choix)
-- Cotes victoire / nul / défaite de chaque match à venir
+- Cotes victoire / nul / défaite et forme des deux équipes pour chaque match à venir
 - Calendrier, avec ajout d'un match en touchant un jour
 - Championnats, à la main ou importés de la FSGT avec classement ; coupes avec brassage et tableau de notre parcours
 - Buteurs, avec détail championnat / coupe / amical
