@@ -1085,7 +1085,7 @@ document.querySelectorAll('dialog').forEach(d => {
 });
 document.querySelectorAll('[data-fermer]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
-function ouvrir(i) { ouvert = i; $('mModif').open = false; const mo = matchs().find(m => m.i === i); $('blocPresence').open = !!mo?.avenir && mo.date !== jour(); $('presentNom').value = ''; $('buteurNom').value = ''; dessiner(); montrer($('dMatch')); $('dMatch').scrollTop = 0; }
+function ouvrir(i) { ouvert = i; $('mModif').open = false; $('blocPresence').open = false; $('presentNom').value = ''; $('buteurNom').value = ''; dessiner(); montrer($('dMatch')); $('dMatch').scrollTop = 0; }
 function marquer(j) { sauver(`matchs/${ouvert}/buts/${id()}`, j); toast('But ajouté : ' + nomDe(j)); }
 function joueurNomme(nom) {
   const deja = joueurs().find(([, n]) => n.toLowerCase() === nom.toLowerCase());
