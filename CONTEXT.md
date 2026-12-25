@@ -28,6 +28,7 @@ Site : https://quentinfons.github.io/foot-monitoring/
 - **Hébergement :** GitHub Pages, branche `main`. Un push met le site à jour (le cache peut durer une dizaine de minutes).
 - **Base :** Firebase Realtime Database, offre gratuite Spark, appelée en REST sans SDK. Lecture en direct par `EventSource`, écriture par `PUT` et `PATCH`.
 - **Accès :** le code d'équipe est dans l'adresse, après le `#`. Il sert de clé sous `equipes/`, et les règles n'ouvrent que cette clé.
+- **Lien d'un match :** `#<code>/<idMatch>` ouvre la fiche du match, présences dépliées, puis l'adresse redevient `#<code>`. Il contient le code secret, comme le lien d'équipe.
 - **Hors connexion :** chaque modification passe par une file d'attente en `localStorage`, renvoyée au retour du réseau. L'état affiché est celui du serveur plus la file (`appliquer`, `sauver`, `sauverTout`).
 - **Mode essai :** si `DB_URL` est vide, tout reste dans le navigateur.
 - **Relais FSGT :** nécessaire car un navigateur ne peut pas lire directement un autre site. S'il échoue, l'appli propose de copier-coller la page ; `lirePage` traite les deux cas.
@@ -68,7 +69,7 @@ matchs/<id>               adv, date (vide si à fixer), heure, terrain, adresse,
 - Matchs à venir (du plus proche au plus lointain) et matchs joués (tri au choix)
 - Cotes victoire / nul / défaite et forme des deux équipes pour chaque match à venir
 - Saisie du score et des buteurs à partir du jour du match
-- Présences : qui vient ou non à chaque match à venir
+- Présences : qui vient ou non à chaque match à venir, avec un lien à partager par match
 - Calendrier, avec ajout d'un match en touchant un jour
 - Championnats, à la main ou importés de la FSGT avec classement ; coupes avec brassage et tableau de notre parcours
 - Buteurs, avec détail championnat / coupe / amical

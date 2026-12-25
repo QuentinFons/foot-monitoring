@@ -75,6 +75,7 @@ dialog::backdrop{background:#000a}
 #mFormeInfo{min-height:3em;color:var(--ink)}.forme .N{color:var(--draw)}
 #blocPresence{margin:0 0 16px;border:1px solid var(--line);border-radius:14px;padding:0 14px}
 #fPresence{margin-bottom:14px}
+#pPartager{width:100%;border:1px solid var(--go);border-radius:10px;min-height:46px;font-weight:700;color:var(--go);margin:0 0 16px}
 #blocPresence summary small{display:block;color:var(--soft);font-weight:400;font-size:14px}
 .presence{list-style:none;margin:0;padding:0}
 .presence li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
@@ -256,6 +257,7 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
     <ul class="presence" id="pListe"></ul>
     <form class="ajout" id="fPresence"><input type="text" id="presentNom" maxlength="40" placeholder="Autre joueur présent" aria-label="Autre joueur présent" autocomplete="off"><button class="go">Ajouter</button></form>
   </details>
+  <button type="button" id="pPartager">Partager ce match : qui vient ?</button>
   <div id="blocCotes" hidden><h3>Cotes du match</h3><div class="cotes" id="mCotes"></div><div class="forme" id="mForme"></div><p class="note" id="mFormeInfo" aria-live="polite" hidden></p><p class="note" id="mCotesInfo"></p></div>
   <div id="blocQualif" hidden><h3>Match nul : qui se qualifie aux tirs au but ?</h3><div class="lieu" id="mQualif"><button data-q="1">Nous</button><button data-q="0">L'adversaire</button></div></div>
   <h3 id="tChoix">Qui a marqué ? Touche un nom pour ajouter un but</h3>
@@ -335,9 +337,10 @@ const lire = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 // Le code d'équipe est dans le lien (après #). Il reste dans l'adresse pour les favoris et raccourcis.
-const lu = location.hash.slice(1);
+// « #code/match » ouvre directement la fiche de ce match, pour répondre présent ou absent.
+const hash = location.hash.slice(1), [lu, matchLien] = hash.split('/');
 const code = !DB ? 'essai' : /^[\w-]{20,}$/.test(lu) ? lu : lire('foot-code', null);
-if (DB && code) { ecrire('foot-code', code); if (lu !== code) history.replaceState(null, '', '#' + code); }
+if (DB && code) { ecrire('foot-code', code); if (hash !== code) history.replaceState(null, '', '#' + code); }
 addEventListener('hashchange', () => { if (location.hash.slice(1) !== code) location.reload(); });
 
 /* ---------- Données : état du serveur + modifications en attente ---------- */
@@ -355,9 +358,18 @@ function poser(racine, chemin, val) {
   return r;
 }
 const appliquer = (e, op) => op.m ? Object.entries(op.m).reduce((x, [c, v]) => poser(x, c, v), e) : poser(e, op.c, op.v);
+let cible = null; try { cible = DB && code === lu && matchLien ? decodeURIComponent(matchLien) : null; } catch {}
 function maj() {
   etat = attente.reduce(appliquer, serveur);
   dessiner();
+  if (cible) ouvrirCible();
+}
+function ouvrirCible() {
+  const m = etat.matchs?.[cible], i = cible;
+  if (!m?.adv) { if (charge) { cible = null; toast("Ce match n'existe plus."); } return; }
+  cible = null;
+  const s = saisonDe(m); saisonChoisie = s === saisonActive() ? null : s;
+  ouvrir(i); $('blocPresence').open = true;
 }
 const sauver = (c, v) => ajouter({ c, v });
 const sauverTout = (m, force) => ajouter({ m }, force);
@@ -556,6 +568,7 @@ function presences(m) {
 const textePresences = r => `${pluriel(r.oui, 'présent')}, ${pluriel(r.non, 'absent')}, ${r.attente} sans réponse`;
 function dessinerPresences(m) {
   const r = presences(m); $('blocPresence').hidden = !m.avenir && !r.oui && !r.non;
+  $('pPartager').hidden = !DB || !m.avenir || archivee(saisonDe(m));
   $('pResume').textContent = textePresences(r);
   $('pListe').replaceChildren(...joueurs(saisonDe(m)).map(([j, nom]) => el('li', {}, el('span', { textContent: nom }), ...[[true, 'oui', 'Présent'], [false, 'non', 'Absent']].map(([v, c, t]) => {
     const deja = m.presents?.[j] === v, b = el('button', { type: 'button', className: c, textContent: t, ariaLabel: nom + ' : ' + t.toLowerCase(), onclick: () => sauver(`matchs/${m.i}/presents/${j}`, deja ? null : v) });
@@ -1206,10 +1219,16 @@ document.querySelector('nav').onclick = e => {
   document.body.className = 'vue-' + v;
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b === e.target));
 };
-$('partager').onclick = async () => {
-  const url = location.href;
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: document.title, url }); } catch {} return; }
-  try { await navigator.clipboard.writeText(url); toast("Lien copié. Colle-le dans le groupe de l'équipe."); } catch { prompt('Copie ce lien :', url); }
+async function partager(url, texte) {
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: document.title, ...(texte && { text: texte }), url }); } catch {} return; }
+  const tout = (texte ? texte + '\n' : '') + url;
+  try { await navigator.clipboard.writeText(tout); toast((texte ? 'Message copié' : 'Lien copié') + ". Colle-le dans le groupe de l'équipe."); } catch { prompt('Copie ce lien :', url); }
+}
+const lienEquipe = () => location.href.split('#')[0] + '#' + code;
+$('partager').onclick = () => partager(lienEquipe());
+$('pPartager').onclick = () => {
+  const m = matchs().find(x => x.i === ouvert); if (!m) return;
+  partager(lienEquipe() + '/' + encodeURIComponent(m.i), `${etat.nom || 'Nous'} - ${m.adv}\n${quand(m)}${m.terrain ? ', ' + m.terrain : ''}\nTu viens ? Réponds ici :`);
 };
 
 maj(); ecouter(); envoyer(); verifierFsgt();
