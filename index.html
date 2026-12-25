@@ -659,7 +659,11 @@ function dessinerMatch(ms) {
     $('mCotesInfo').textContent = ct.info + (ct.p ? ' Plus la cote est basse, plus le résultat est probable.' : '');
   }
   const reste = m.pour - m.liste.length;
-  $('pasContre').hidden = m.off;
+  // Score et buteurs : à partir du jour du match (ou si un score est déjà noté).
+  const saisie = !m.avenir || (!!m.date && m.date <= jour());
+  for (const x of ['tChoix', 'choix', 'fButeur']) $(x).hidden = !saisie;
+  $('pasContre').hidden = m.off || !saisie;
+  $('pasNous').parentNode.hidden = !saisie;
   $('pasNous').textContent = !m.off ? 'Touche un buteur' : reste > 0 ? `Score FSGT, ${reste} buteur${reste > 1 ? 's' : ''} à noter` : reste < 0 ? 'Plus de buteurs que de buts' : 'Score FSGT';
   const nul = m.c?.type === 'coupe' && m.res === 'N' && !estBrassage(m.tour) && !!m.date && m.date <= jour();
   $('blocQualif').hidden = !nul;

@@ -67,6 +67,7 @@ matchs/<id>               adv, date (vide si à fixer), heure, terrain, adresse,
 - Bilan de la saison ; chaque chiffre et chaque buteur ouvre la liste des matchs concernés
 - Matchs à venir (du plus proche au plus lointain) et matchs joués (tri au choix)
 - Cotes victoire / nul / défaite et forme des deux équipes pour chaque match à venir
+- Saisie du score et des buteurs à partir du jour du match
 - Présences : qui vient ou non à chaque match à venir
 - Calendrier, avec ajout d'un match en touchant un jour
 - Championnats, à la main ou importés de la FSGT avec classement ; coupes avec brassage et tableau de notre parcours
