@@ -71,7 +71,8 @@ dialog::backdrop{background:#000a}
 .cotes b{display:block;font-size:26px;line-height:1.25;font-variant-numeric:tabular-nums}
 .forme{margin:12px 0 8px;display:grid;gap:6px}.forme div{display:flex;align-items:center;gap:6px}
 .forme span{flex:1;min-width:0;overflow-wrap:anywhere}
-.forme b{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:15px;border:1px solid currentColor}.forme .N{color:var(--draw)}
+.forme button{width:34px;height:34px;min-height:0;padding:0;border-radius:8px;display:grid;place-items:center;font-size:15px;font-weight:700;border:1px solid currentColor;background:none}.forme [aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}
+#mFormeInfo{min-height:3em;color:var(--ink)}.forme .N{color:var(--draw)}
 .tableau p{margin:0;font-size:14px;overflow-wrap:anywhere}
 .tableau output{font-size:60px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 .pas{display:flex;justify-content:center;gap:8px;min-height:44px}
@@ -241,7 +242,7 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
     <div><p id="mEux"></p><output id="mContre">0</output><div class="pas" id="pasContre"><button id="moins" aria-label="Retirer un but à l'adversaire">−</button><button id="plus" aria-label="Ajouter un but à l'adversaire">+</button></div></div>
   </div>
   <p id="mLieuInfo"></p>
-  <div id="blocCotes" hidden><h3>Cotes du match</h3><div class="cotes" id="mCotes"></div><div class="forme" id="mForme"></div><p class="note" id="mCotesInfo"></p></div>
+  <div id="blocCotes" hidden><h3>Cotes du match</h3><div class="cotes" id="mCotes"></div><div class="forme" id="mForme"></div><p class="note" id="mFormeInfo" aria-live="polite" hidden></p><p class="note" id="mCotesInfo"></p></div>
   <div id="blocQualif" hidden><h3>Match nul : qui se qualifie aux tirs au but ?</h3><div class="lieu" id="mQualif"><button data-q="1">Nous</button><button data-q="0">L'adversaire</button></div></div>
   <h3 id="tChoix">Qui a marqué ? Touche un nom pour ajouter un but</h3>
   <div class="puces" id="choix"></div>
@@ -494,11 +495,11 @@ function resultats(s) {
   const tous = [], avecH = new Set();
   for (const [i, c] of comps(s)) {
     const tab = lireClassement(c), nom = n => cle(n) === cle(c.fsgt?.equipe || '') ? '*' : cle(n);
-    tab.forEach(l => (l.h || []).forEach(([d, e, x, y, f]) => { if (tab[e]) { avecH.add(i); tous.push({ d: '20' + String(d).replace(/(..)(..)(..)/, '$1-$2-$3'), a: nom(l.nom), b: nom(tab[e].nom), x, y, f }); } }));
+    tab.forEach(l => (l.h || []).forEach(([d, e, x, y, f]) => { if (tab[e]) { avecH.add(i); tous.push({ d: '20' + String(d).replace(/(..)(..)(..)/, '$1-$2-$3'), a: nom(l.nom), b: nom(tab[e].nom), na: l.nom, nb: tab[e].nom, x, y, f }); } }));
   }
-  for (const m of matchs(s)) if (!m.avenir && !(m.off && avecH.has(m.comp))) tous.push({ d: m.date, a: '*', b: cle(m.adv), x: m.pour, y: m.contre });
+  for (const m of matchs(s)) if (!m.avenir && !(m.off && avecH.has(m.comp))) tous.push({ d: m.date, a: '*', b: cle(m.adv), na: etat.nom || 'Nous', nb: m.adv, x: m.pour, y: m.contre });
   const eq = {};
-  for (const m of tous.sort((p, q) => q.d.localeCompare(p.d))) { (eq[m.a] ||= []).push({ x: m.x, y: m.y, e: m.b, f: m.f }); (eq[m.b] ||= []).push({ x: m.y, y: m.x, e: m.a, f: m.f }); }
+  for (const m of tous.sort((p, q) => q.d.localeCompare(p.d))) { (eq[m.a] ||= []).push({ x: m.x, y: m.y, e: m.b, f: m.f, d: m.d, contre: m.nb }); (eq[m.b] ||= []).push({ x: m.y, y: m.x, e: m.a, f: m.f, d: m.d, contre: m.na }); }
   return eq;
 }
 // Attaque et défense de chaque équipe (1 = moyenne), selon la force des adversaires rencontrés.
@@ -614,7 +615,14 @@ function dessinerMatch(ms) {
       el('span', { textContent: t }), el('b', { textContent: cote(ct.p[k]) }), el('small', { textContent: Math.round(ct.p[k] * 100) + ' %' }))) : []));
     const l5 = [[etat.nom || 'Nous', ct.forme.nous], [m.adv, ct.forme.eux]].filter(([, l]) => l.length);
     $('mForme').replaceChildren(...(l5.length ? [el('small', { className: 'note', textContent: '5 derniers résultats, le plus récent à droite' })] : []), ...l5.map(([nom, l]) => el('div', {}, el('span', { textContent: nom }),
-      ...l.slice(0, 5).reverse().map(({ x, y }) => { const v = x > y ? 'V' : x < y ? 'D' : 'N'; return el('b', { className: v, textContent: v, title: x + ' – ' + y }); }))));
+      ...l.slice(0, 5).reverse().map(x => {
+        const v = x.x > x.y ? 'V' : x.x < x.y ? 'D' : 'N';
+        const texte = `${nom} : ${{ V: 'victoire', N: 'nul', D: 'défaite' }[v]} ${x.x} – ${x.y} contre ${x.contre}${x.f ? ' (forfait)' : ''}${x.d ? ', ' + dateFr(x.d) : ''}`;
+        // Au survol sur PC, au toucher sur téléphone.
+        const voir = e => { $('mForme').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); $('mFormeInfo').textContent = texte; };
+        return el('button', { type: 'button', className: v, textContent: v, ariaLabel: texte, onclick: voir, onmouseenter: voir, onfocus: voir });
+      }))));
+    $('mFormeInfo').hidden = !l5.length; $('mFormeInfo').textContent = 'Passe la souris sur un résultat, ou touche-le, pour voir le match.';
     $('mCotesInfo').textContent = ct.info + (ct.p ? ' Plus la cote est basse, plus le résultat est probable.' : '');
   }
   const reste = m.pour - m.liste.length;
