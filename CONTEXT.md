@@ -49,6 +49,7 @@ competitions/<id>         nom, type (championnat | coupe), saison
   coupe                   brassage, prelim (nombres de tours), debut (64, 32… 1)
 matchs/<id>               adv, date (vide si à fixer), heure, terrain, adresse,
                           contre, buts/<id>: idJoueur, comp, eq, tour, qualif, saison
+  presents/<idJoueur>     true (présent), false (absent), absent de la base : sans réponse
   fs                      dernières valeurs lues sur FSGT : k, j, date, heure,
                           terrain, stade, p et c (score officiel)
 ```
@@ -66,6 +67,7 @@ matchs/<id>               adv, date (vide si à fixer), heure, terrain, adresse,
 - Bilan de la saison ; chaque chiffre et chaque buteur ouvre la liste des matchs concernés
 - Matchs à venir (du plus proche au plus lointain) et matchs joués (tri au choix)
 - Cotes victoire / nul / défaite et forme des deux équipes pour chaque match à venir
+- Présences : qui vient ou non à chaque match à venir
 - Calendrier, avec ajout d'un match en touchant un jour
 - Championnats, à la main ou importés de la FSGT avec classement ; coupes avec brassage et tableau de notre parcours
 - Buteurs, avec détail championnat / coupe / amical

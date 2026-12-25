@@ -73,6 +73,15 @@ dialog::backdrop{background:#000a}
 .forme span{flex:1;min-width:0;overflow-wrap:anywhere}
 .forme button{width:34px;height:34px;min-height:0;padding:0;border-radius:8px;display:grid;place-items:center;font-size:15px;font-weight:700;border:1px solid currentColor;background:none}.forme [aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}
 #mFormeInfo{min-height:3em;color:var(--ink)}.forme .N{color:var(--draw)}
+#blocPresence{margin:0 0 16px;border:1px solid var(--line);border-radius:14px;padding:0 14px}
+#fPresence{margin-bottom:14px}
+#blocPresence summary small{display:block;color:var(--soft);font-weight:400;font-size:14px}
+.presence{list-style:none;margin:0;padding:0}
+.presence li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.presence span{flex:1;min-width:0;overflow-wrap:anywhere}
+.presence button{min-width:84px;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:44px;font-size:15px;background:var(--bg)}
+.presence .oui[aria-pressed=true]{background:#0f5132;border-color:#0f5132;color:#fff;font-weight:700}
+.presence .non[aria-pressed=true]{background:#a3261f;border-color:#a3261f;color:#fff;font-weight:700}
 .tableau p{margin:0;font-size:14px;overflow-wrap:anywhere}
 .tableau output{font-size:60px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 .pas{display:flex;justify-content:center;gap:8px;min-height:44px}
@@ -140,7 +149,8 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
 .coche{display:flex;gap:12px;align-items:center;min-height:48px;padding:4px 16px;cursor:pointer}
 .coche input{width:22px;height:22px;flex:none}
 .coche span{flex:1;overflow-wrap:anywhere}
-.archive :is(.ajout,.actions button:not(#noTout,#noRien),.boutons,#agTous,.pas,#choix,#tChoix,#blocQualif,#dMatch details,.petit,.legende){display:none!important}
+.archive :is(.ajout,.actions button:not(#noTout,#noRien),.boutons,#agTous,.pas,#choix,#tChoix,#blocQualif,#mModif,.petit,.legende){display:none!important}
+.archive .presence button{pointer-events:none}.archive .presence [aria-pressed=false]{display:none}
 .tri{border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:15px}
 .joueur small{display:block;color:var(--soft);font-size:14px}
 .brassage .tour{border-style:dotted;border-width:2px}
@@ -242,13 +252,17 @@ summary{padding:12px 0;cursor:pointer;font-weight:700}
     <div><p id="mEux"></p><output id="mContre">0</output><div class="pas" id="pasContre"><button id="moins" aria-label="Retirer un but à l'adversaire">−</button><button id="plus" aria-label="Ajouter un but à l'adversaire">+</button></div></div>
   </div>
   <p id="mLieuInfo"></p>
+  <details id="blocPresence" hidden><summary>Qui vient ?<small id="pResume"></small></summary>
+    <ul class="presence" id="pListe"></ul>
+    <form class="ajout" id="fPresence"><input type="text" id="presentNom" maxlength="40" placeholder="Autre joueur présent" aria-label="Autre joueur présent" autocomplete="off"><button class="go">Ajouter</button></form>
+  </details>
   <div id="blocCotes" hidden><h3>Cotes du match</h3><div class="cotes" id="mCotes"></div><div class="forme" id="mForme"></div><p class="note" id="mFormeInfo" aria-live="polite" hidden></p><p class="note" id="mCotesInfo"></p></div>
   <div id="blocQualif" hidden><h3>Match nul : qui se qualifie aux tirs au but ?</h3><div class="lieu" id="mQualif"><button data-q="1">Nous</button><button data-q="0">L'adversaire</button></div></div>
   <h3 id="tChoix">Qui a marqué ? Touche un nom pour ajouter un but</h3>
   <div class="puces" id="choix"></div>
   <form class="ajout" id="fButeur"><input type="text" id="buteurNom" maxlength="40" placeholder="Autre joueur" aria-label="Autre joueur qui a marqué" autocomplete="off"><button class="go">+ But</button></form>
   <div id="blocButs"><h3 id="tButs">Nos buts (touche pour retirer)</h3><div class="puces" id="buts"></div></div>
-  <details><summary>Modifier ou supprimer le match</summary><div class="champs">
+  <details id="mModif"><summary>Modifier ou supprimer le match</summary><div class="champs">
     <label>Adversaire<input type="text" id="mAdv" maxlength="40" autocomplete="off"></label>
     <label>Compétition<select id="mComp"></select></label>
     <label id="mTourBloc">Tour<select id="mTour"></select></label>
@@ -533,6 +547,21 @@ function cotes(m) {
       : `Aucun résultat connu pour cet adversaire cette saison : d'après nos ${n} matchs seulement, donc peu précis.` };
 }
 const cote = p => Math.min(50, Math.max(1.01, 1 / p)).toFixed(2).replace('.', ',');
+/* ---------- Présences : presents/<joueur> = true (présent), false (absent), sans valeur (pas de réponse) ---------- */
+function presences(m) {
+  const r = { oui: 0, non: 0, attente: 0 };
+  for (const [j] of joueurs(saisonDe(m))) { const v = m.presents?.[j]; r[v === true ? 'oui' : v === false ? 'non' : 'attente']++; }
+  return r;
+}
+const textePresences = r => `${pluriel(r.oui, 'présent')}, ${pluriel(r.non, 'absent')}, ${r.attente} sans réponse`;
+function dessinerPresences(m) {
+  const r = presences(m); $('blocPresence').hidden = !m.avenir && !r.oui && !r.non;
+  $('pResume').textContent = textePresences(r);
+  $('pListe').replaceChildren(...joueurs(saisonDe(m)).map(([j, nom]) => el('li', {}, el('span', { textContent: nom }), ...[[true, 'oui', 'Présent'], [false, 'non', 'Absent']].map(([v, c, t]) => {
+    const deja = m.presents?.[j] === v, b = el('button', { type: 'button', className: c, textContent: t, ariaLabel: nom + ' : ' + t.toLowerCase(), onclick: () => sauver(`matchs/${m.i}/presents/${j}`, deja ? null : v) });
+    b.setAttribute('aria-pressed', deja); return b;
+  }))));
+}
 function carteMatch(m, detail) {
   const btn = el('button', { className: 'match', onclick: () => ouvrir(m.i) },
     el('b', { textContent: m.adv }),
@@ -540,6 +569,8 @@ function carteMatch(m, detail) {
     el('span', { className: 'score' }, m.avenir ? el('small', { textContent: attenteTexte(m) }) : `${m.pour} – ${m.contre}`));
   if (!m.avenir) btn.lastChild.append(el('small', { className: m.res, textContent: { V: 'Victoire', N: 'Nul', D: 'Défaite' }[m.res] }));
   if (m.c) btn.append(el('small', { textContent: nomComp(m) }));
+  const pr = m.avenir && presences(m);
+  if (pr && (pr.oui || pr.non)) btn.append(el('small', { textContent: textePresences(pr) }));
   const ct = cotes(m)?.p;
   if (ct) btn.append(el('small', { textContent: `Cotes : V ${cote(ct.V)} · N ${cote(ct.N)} · D ${cote(ct.D)}` }));
   const texte = detail || Object.entries(compter(m.liste)).map(([j, n]) => nomDe(j) + (n > 1 ? ' ×' + n : '')).join(', ');
@@ -609,6 +640,7 @@ function dessinerMatch(ms) {
   if (!m) { $('dMatch').close(); toast('Ce match a été supprimé.'); return; }
   $('mTitre').textContent = quand(m);
   $('mLieuInfo').replaceChildren([nomComp(m), m.fs?.j ? 'Journée ' + m.fs.j : '', lisible(m)].filter(Boolean).join(' · ') + ' ', boutonMaps(m), ' ', /^\d+$/.test(m.fs?.stade || '') ? lien('https://www.footfsgtidf.org/annuaire.php?e=' + m.fs.stade, 'Fiche du stade') : '');
+  dessinerPresences(m);
   const ct = cotes(m); $('blocCotes').hidden = !ct;
   if (ct) {
     const max = ct.p && Math.max(...Object.values(ct.p));
@@ -1053,7 +1085,7 @@ document.querySelectorAll('dialog').forEach(d => {
 });
 document.querySelectorAll('[data-fermer]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
-function ouvrir(i) { ouvert = i; $('dMatch').querySelector('details').open = false; $('buteurNom').value = ''; dessiner(); montrer($('dMatch')); $('dMatch').scrollTop = 0; }
+function ouvrir(i) { ouvert = i; $('mModif').open = false; const mo = matchs().find(m => m.i === i); $('blocPresence').open = !!mo?.avenir && mo.date !== jour(); $('presentNom').value = ''; $('buteurNom').value = ''; dessiner(); montrer($('dMatch')); $('dMatch').scrollTop = 0; }
 function marquer(j) { sauver(`matchs/${ouvert}/buts/${id()}`, j); toast('But ajouté : ' + nomDe(j)); }
 function joueurNomme(nom) {
   const deja = joueurs().find(([, n]) => n.toLowerCase() === nom.toLowerCase());
@@ -1128,6 +1160,7 @@ $('teSuppr').onclick = () => {
   if (matchs().some(m => m.comp === compOuverte && m.eq === terrainModif)) return toast("Supprime d'abord les matchs contre cette équipe.");
   if (confirm('Supprimer cette équipe ?')) { sauver(`competitions/${compOuverte}/equipes/${terrainModif}`, null); $('dTerrain').close(); }
 };
+$('fPresence').onsubmit = e => { e.preventDefault(); const n = $('presentNom').value.trim(); if (!n || !ouvert) return; $('presentNom').value = ''; sauver(`matchs/${ouvert}/presents/${joueurNomme(n)}`, true); };
 $('mQualif').onclick = e => { if (e.target.dataset.q) sauver(`matchs/${ouvert}/qualif`, e.target.dataset.q === '1'); };
 $('mTour').onchange = e => sauver(`matchs/${ouvert}/tour`, e.target.value);
 $('mComp').onchange = e => {
