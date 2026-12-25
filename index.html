@@ -476,8 +476,9 @@ let ouvert = null;
 // LISSAGE : matchs « moyens » ajoutés à chaque équipe, pour ne pas s'emballer sur peu de résultats.
 // DISPERSION : les scores à 7 varient plus que la loi de Poisson, d'où une binomiale négative.
 // DYNAMIQUE : poids d'un match par rapport au match suivant de la même équipe (1 = tous les matchs se valent).
+// ECART_MAX : un 13-2 compte comme un 8-2, pour qu'un seul carton ne fausse pas les cotes.
 // Valeurs vérifiées en prédisant chaque match joué du groupe FSGT avec les seuls matchs d'avant.
-const LISSAGE = 2, DISPERSION = 6, DYNAMIQUE = 0.85, MIN_MATCHS = 3;
+const LISSAGE = 2, DISPERSION = 6, DYNAMIQUE = 0.85, ECART_MAX = 6, MIN_MATCHS = 3;
 function loiButs(moy) {
   const q = moy / (moy + DISPERSION), p = []; let v = (1 - q) ** DISPERSION;
   for (let i = 0; i < 60; i++) { p.push(v); v *= q * (i + DISPERSION) / (i + 1); }
@@ -508,7 +509,7 @@ let forcesVues = {};
 function forces(s) {
   if (forcesVues[s]) return forcesVues[s];
   const eq = resultats(s), vrais = {}; let buts = 0, n = 0, f = {};
-  for (const k in eq) { vrais[k] = eq[k].filter(m => !m.f); vrais[k].forEach(m => { buts += m.x; n++; }); f[k] = { att: 1, def: 1 }; }
+  for (const k in eq) { vrais[k] = eq[k].filter(m => !m.f).map(m => ({ ...m, x: Math.min(m.x, m.y + ECART_MAX), y: Math.min(m.y, m.x + ECART_MAX) })); vrais[k].forEach(m => { buts += m.x; n++; }); f[k] = { att: 1, def: 1 }; }
   const moy = buts / n || 1, base = LISSAGE * moy;
   for (let tour = 0; tour < 40; tour++) {
     const g = {};
@@ -528,7 +529,7 @@ function cotes(m) {
   if (n < MIN_MATCHS) return { forme, info: `Les cotes s'afficheront quand nous aurons joué ${MIN_MATCHS} matchs.` };
   const eux = f[e] || { att: 1, def: 1 };
   return { forme, p: probas(moy * f['*'].att * eux.def, moy * eux.att * f['*'].def),
-    info: k ? `D'après les résultats de la saison (${n} matchs pour nous, ${k} pour eux) et la force des adversaires rencontrés. Les matchs récents comptent plus.`
+    info: k ? `D'après les résultats de la saison (${n} matchs pour nous, ${k} pour eux) et la force des adversaires rencontrés. Les matchs récents comptent plus, les gros écarts sont limités à ${ECART_MAX} buts.`
       : `Aucun résultat connu pour cet adversaire cette saison : d'après nos ${n} matchs seulement, donc peu précis.` };
 }
 const cote = p => Math.min(50, Math.max(1.01, 1 / p)).toFixed(2).replace('.', ',');

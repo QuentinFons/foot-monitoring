@@ -58,7 +58,7 @@ matchs/<id>               adv, date (vide si à fixer), heure, terrain, adresse,
 - **Saison :** un élément sans champ `saison` appartient à la première, appelée `base`. Une seule saison en cours à la fois. Une saison clôturée est en lecture seule ; ce blocage est fait par l'appli, pas par les règles de la base.
 - **Tours de coupe :** `b1`… (brassage, non éliminatoire), `p1`… (préliminaires), puis `64`, `32`, `16`, `8`, `4`, `2`, `1` (finale). `qualif` indique qui passe aux tirs au but.
 - **Import FSGT :** `importer` ne modifie que ce qui a changé côté FSGT, pour garder les corrections manuelles et les buteurs. Le site remplace le stade par le score une fois le match joué : on garde alors le stade connu.
-- **Cotes :** calculées à l'affichage (`forces`, `cotes`), jamais enregistrées, et seulement pour les matchs à venir. Source : résultats de tout le groupe FSGT (`h` dans `classement`, voir `classementTexte`) et nos autres matchs. L'attaque et la défense de chaque équipe tiennent compte de la force des adversaires, et les matchs récents pèsent plus. Forfaits exclus. Cotes sans marge : 1 / probabilité.
+- **Cotes :** calculées à l'affichage (`forces`, `cotes`), jamais enregistrées, et seulement pour les matchs à venir. Source : résultats de tout le groupe FSGT (`h` dans `classement`, voir `classementTexte`) et nos autres matchs. L'attaque et la défense de chaque équipe tiennent compte de la force des adversaires, et les matchs récents pèsent plus. Écart limité à 6 buts par match, forfaits exclus. Cotes sans marge : 1 / probabilité.
 - **Barème FSGT :** victoire 3, nul 2, défaite 1, forfait 0.
 
 ## Fonctions de l'appli
